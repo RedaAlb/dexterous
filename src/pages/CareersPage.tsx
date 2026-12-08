@@ -24,8 +24,8 @@ export const CareersPage: React.FC = () => {
             <div className="editorial-media">
               <div className="editorial-photo-frame">
                 <img
-                  src="/images/clinical-optics-macro.jpg"
-                  alt="Precision brushed titanium micro-endoscope optics"
+                  src="/images/news-bioalps-bind.jpg"
+                  alt="Swiss lakeside innovation terrace overlooking Lake Geneva and the Alps"
                   loading="lazy"
                 />
               </div>

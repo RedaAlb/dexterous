@@ -34,6 +34,10 @@ export const NewsDetailPage: React.FC = () => {
             </p>
           )}
 
+          <div className="editorial-photo-frame" style={{ marginBottom: 32 }}>
+            <img src={article.image} alt={article.imageAlt} />
+          </div>
+
           <div className="hero-actions">
             <a
               href={article.externalUrl}
@@ -60,29 +64,32 @@ export const NewsDetailPage: React.FC = () => {
               All news
             </Link>
           </div>
-          <div className="editorial-list">
+          <div className="news-photo-grid">
             {moreNews.map((item) => (
               <Link
                 key={item.slug}
                 to={`/news/${item.slug}`}
-                className="editorial-row"
+                className="news-photo-card"
               >
-                <span
-                  className={`editorial-cat ${
-                    item.category === 'Fundraising' ? 'is-fundraising' : ''
-                  }`}
-                >
-                  {item.category}
-                </span>
-                <div>
-                  <div className="editorial-row-title">{item.title}</div>
-                  {item.summary && (
-                    <p className="editorial-row-summary">{item.summary}</p>
-                  )}
+                <div className="news-photo-thumb">
+                  <img src={item.image} alt={item.imageAlt} loading="lazy" />
                 </div>
-                <span className="editorial-row-arrow">
+                <div className="news-photo-meta">
+                  <span
+                    className={`editorial-cat ${
+                      item.category === 'Fundraising' ? 'is-fundraising' : ''
+                    }`}
+                  >
+                    {item.category}
+                  </span>
+                </div>
+                <h3 className="news-photo-title">{item.title}</h3>
+                {item.summary && (
+                  <p className="news-photo-summary">{item.summary}</p>
+                )}
+                <span className="news-photo-link">
                   Read more
-                  <ArrowUpRight size={15} />
+                  <ArrowUpRight size={14} />
                 </span>
               </Link>
             ))}

@@ -17,28 +17,20 @@ export const ClinicalNeedPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Challenge in Sinus Surgeries */}
+      {/* 2. Challenge in Sinus Surgeries — Side-by-Side Photo Comparison */}
       <section className="band band-alabaster">
         <div className="container">
-          <div className="editorial-split" style={{ marginBottom: 56 }}>
-            <div className="editorial-copy">
-              <span className="eyebrow">{CLINICAL_NEED_COPY.sinusEyebrow}</span>
-              <h2>{CLINICAL_NEED_COPY.sinusHeading}</h2>
-            </div>
-            <div className="editorial-media">
-              <div className="editorial-photo-frame">
-                <img
-                  src="/images/larynx-anatomy-studio.jpg"
-                  alt="Translucent frosted glass curved anatomical channel with variable stiffness endoscope"
-                  loading="lazy"
-                />
-              </div>
-            </div>
+          <div className="page-header-inner" style={{ marginBottom: 48 }}>
+            <span className="eyebrow">{CLINICAL_NEED_COPY.sinusEyebrow}</span>
+            <h2>{CLINICAL_NEED_COPY.sinusHeading}</h2>
           </div>
 
-          <div className="comparison-columns">
+          <div className="sinus-photo-grid">
             {CLINICAL_NEED_COPY.sinusCards.map((card, idx) => (
-              <article key={card.label} className="comparison-col">
+              <article key={card.label} className="sinus-photo-card">
+                <div className="editorial-photo-frame" style={{ marginBottom: 24 }}>
+                  <img src={card.image} alt={card.imageAlt} loading="lazy" />
+                </div>
                 <div className="comparison-tag">
                   <span className={`comparison-dot ${idx === 1 ? 'is-soft' : ''}`} />
                   {card.label}

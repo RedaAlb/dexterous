@@ -25,6 +25,8 @@ export interface NewsItem {
   title: string;
   category: 'News' | 'Fundraising';
   summary?: string;
+  image: string;
+  imageAlt: string;
   externalUrl: string;
 }
 
@@ -41,6 +43,8 @@ export interface ApplicationItem {
   status: 'Current' | 'Future';
   title: string;
   description: string;
+  image: string;
+  imageAlt: string;
 }
 
 export const BRAND_CONTACT = {
@@ -144,10 +148,14 @@ export const CLINICAL_NEED_COPY = {
     {
       label: 'Rigid endoscopes',
       text: 'Can’t bend to navigate into confined spaces, forcing surgeons to switch tools or resort to open surgery, raising risks for patients and tripling procedure time.',
+      image: '/images/sinus-rigid-scope.jpg',
+      imageAlt: 'Straight rigid metallic endoscope stopped by a curved frosted glass anatomical channel',
     },
     {
       label: 'Soft endoscopes',
       text: 'Offer better reach but lack the applied force and precision needed for accurate dissection, especially in tougher tissues such as bone or tumors. In addition, they often require two surgeons to operate simultaneously, increasing both complexity and cost.',
+      image: '/images/larynx-anatomy-studio.jpg',
+      imageAlt: 'Flexible endoscopic catheter curving inside a translucent frosted glass anatomical model',
     },
   ],
   larynxEyebrow: 'Challenge in larynx surgeries',
@@ -230,6 +238,8 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Sinus & larynx surgeries',
     description:
       'Rigid endoscopes have limited reach and soft endoscopes are limited by a low applied force due to buckling.',
+    image: '/images/larynx-anatomy-studio.jpg',
+    imageAlt: 'Translucent frosted glass sinus and upper airway passage with variable stiffness endoscope',
   },
   {
     number: '02',
@@ -237,6 +247,8 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Guidewires',
     description:
       'Buckling limits pushability, and excessive flexibility often prevents advancing a stent along the guidewire.',
+    image: '/images/app-guidewires.jpg',
+    imageAlt: 'Translucent frosted glass vascular junction with slim metallic variable stiffness guidewire',
   },
   {
     number: '03',
@@ -244,6 +256,8 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Ureter & kidney surgeries',
     description:
       'Doctors lose time when switching between rigid and flexible ureteroscopes during stone removal in the ureter and kidney.',
+    image: '/images/app-urology.jpg',
+    imageAlt: 'Translucent frosted glass kidney calyx vessel with flexible titanium-tipped ureteroscope',
   },
   {
     number: '04',
@@ -251,6 +265,8 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Catheter ablations',
     description:
       'Low applied force leads to poor-quality ablation and increases the risk of cardiac arrhythmia recurrence.',
+    image: '/images/news-founded-tradeoff.jpg',
+    imageAlt: 'Minimalist studio contrast of rigid steel shaft and curved braided surgical catheter on alabaster stone',
   },
 ];
 
@@ -376,6 +392,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     category: 'News',
     summary:
       'Dexterous Endoscopes was one of 10 Swiss startups selected for the Innosuisse Startup Camp at Swissnex in San Francisco, pitching its variable stiffness endoscope to the Bay Area innovation community.',
+    image: '/images/news-swissnex-sf.jpg',
+    imageAlt: 'Sunlit architectural glass innovation pavilion overlooking San Francisco Bay',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/pitching-at-swissnex-startup-camp-in-san-francisco',
   },
@@ -385,6 +403,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     category: 'News',
     summary:
       'Dexterous Endoscopes won the Newcomer of the Year award, recognising the best newcomer in the Top100 Swiss Startup ranking 2026, at the award night in Zurich.',
+    image: '/images/news-top100-zurich.jpg',
+    imageAlt: 'Minimalist brushed titanium and dark navy geometric sculpture in a Zurich architectural hall',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/dexterous-endoscopes-named-top100-swiss-startup-newcomer-of-the-year-2026',
   },
@@ -394,6 +414,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     category: 'Fundraising',
     summary:
       'The Foundation for Innovation and Technology (FIT) has granted Dexterous Endoscopes a CHF 100,000 Tech Seed loan to continue preclinical trials and prepare the regulatory and industrialisation stages of its variable stiffness endoscope.',
+    image: '/images/news-fit-seed.jpg',
+    imageAlt: 'Precision machined titanium micro-endoscope collars and sapphire lens arranged on a cleanroom tray',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/fit-supports-dexterous-endoscopes-with-a-chf-100k-tech-seed-loan',
   },
@@ -403,6 +425,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     category: 'Fundraising',
     summary:
       'Dexterous Endoscopes has opened its office at Biopôle in Lausanne and has been awarded CHF 63,000 from the Biopôle Starting Fund.',
+    image: '/images/news-epfl-feature.jpg',
+    imageAlt: 'Contemporary sunlit white concrete and glass innovation campus architecture in Lausanne',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/our-new-home-biopole-supported-by-the-biopole-starting-fund',
   },
@@ -410,6 +434,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     slug: 'featured-in-founded---the-trade-off-surgeons-face-every-day',
     title: 'Featured in Founded - the trade-off surgeons face every day',
     category: 'News',
+    image: '/images/news-founded-tradeoff.jpg',
+    imageAlt: 'Straight rigid metallic endoscope shaft next to an S-curved braided flexible catheter on alabaster stone',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/featured-in-founded---the-trade-off-surgeons-face-every-day',
   },
@@ -417,6 +443,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     slug: 'winner-out-of-30-startups-at-bioalps-bind-2026',
     title: 'Winner out of 30 startups at BioAlps BIND 2026',
     category: 'News',
+    image: '/images/news-bioalps-bind.jpg',
+    imageAlt: 'Minimalist Swiss lakeside stone architectural terrace overlooking Lake Geneva and the Alps',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/winner-out-of-30-startups-at-bioalps-bind-2026',
   },
@@ -424,6 +452,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     slug: 'featured-by-epfl-for-variable-stiffness-endoscope-innovation',
     title: 'Featured by EPFL for variable stiffness endoscope innovation',
     category: 'News',
+    image: '/images/epfl-robotics-lab.jpg',
+    imageAlt: 'Medical robotics precision optical alignment bench in a sunlit Lausanne research studio',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/featured-by-epfl-for-variable-stiffness-endoscope-innovation',
   },
@@ -431,6 +461,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     slug: 'canton-of-vaud-supports-dexterous-endoscopes-with-chf-250k',
     title: 'Canton of Vaud supports Dexterous Endoscopes with CHF 250k',
     category: 'Fundraising',
+    image: '/images/news-vaud-grant.jpg',
+    imageAlt: 'Swiss medtech cleanroom micrometer stage, borosilicate glass, and dark navy braided endoscopic fiber',
     externalUrl:
       'https://www.dexterousendoscopes.com/news/canton-of-vaud-supports-dexterous-endoscopes-with-chf-250k',
   },

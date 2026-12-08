@@ -94,8 +94,8 @@ export const TechnologyPage: React.FC = () => {
             <div className="editorial-media">
               <div className="editorial-photo-frame">
                 <img
-                  src="/images/epfl-robotics-lab.jpg"
-                  alt="EPFL Laboratory of Intelligent Systems medical robotics optical bench"
+                  src="/images/news-epfl-feature.jpg"
+                  alt="Contemporary Lausanne university research campus architecture"
                   loading="lazy"
                 />
               </div>
@@ -175,9 +175,12 @@ export const TechnologyPage: React.FC = () => {
             <p className="lead">{TECHNOLOGY_COPY.applicationsIntro}</p>
           </div>
 
-          <div className="applications-grid">
+          <div className="apps-photo-grid">
             {CLINICAL_APPLICATIONS.map((app) => (
-              <article key={app.number} className="app-cell">
+              <article key={app.number} className="app-photo-card">
+                <div className="editorial-photo-frame" style={{ marginBottom: 20 }}>
+                  <img src={app.image} alt={app.imageAlt} loading="lazy" />
+                </div>
                 <div className="app-cell-top">
                   <span className="cell-index" style={{ marginBottom: 0 }}>
                     {app.number}
