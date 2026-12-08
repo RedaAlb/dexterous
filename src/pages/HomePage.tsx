@@ -1,31 +1,11 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  Building2,
-  Film,
-  Gamepad2,
-  HeartPulse,
-  Lock,
-  Pause,
-  Play,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope,
-  Unlock,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { DexterousEngine } from '../scene/DexterousEngine';
 import { HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
-import { CtaBanner, PartnerMarquee } from '../components/SiteLayout';
-import { OrRoiCalculator } from '../components/OrRoiCalculator';
-import { EpflResearchVisual } from '../components/ClinicalVisuals';
-import {
-  CREDIBILITY_STATS,
-  NEWS_ARTICLES,
-  STAKEHOLDER_BENEFITS,
-  TEAM_MEMBERS,
-} from '../data/siteContent';
+import { CtaBanner, PartnerStrip } from '../components/SiteLayout';
+import { HOME_COPY, NEWS_ITEMS, STAKEHOLDER_BENEFITS } from '../data/siteContent';
 
 const INITIAL_HUD: HudSnapshot = {
   time: 0,
@@ -35,13 +15,6 @@ const INITIAL_HUD: HudSnapshot = {
   captionOpacity: 1,
   toolLabel: null,
   mode: 'cinema',
-};
-
-const BENEFIT_ICONS: Record<string, React.ReactNode> = {
-  hospitals: <Building2 size={22} />,
-  doctors: <Stethoscope size={22} />,
-  patients: <HeartPulse size={22} />,
-  insurers: <ShieldCheck size={22} />,
 };
 
 export const HomePage: React.FC = () => {
@@ -64,50 +37,35 @@ export const HomePage: React.FC = () => {
     setMacroDarken(nextDarken);
   }, []);
 
-  const updateState = useCallback((partial: Partial<InteractiveState>) => {
-    setInteractiveState((prev) => ({ ...prev, ...partial }));
+  const toggleMode = useCallback(() => {
+    setInteractiveState((prev) =>
+      prev.mode === 'cinema'
+        ? { ...prev, mode: 'sandbox' }
+        : { ...prev, mode: 'cinema', isPlaying: true }
+    );
   }, []);
 
-  const latestNews = NEWS_ARTICLES.slice(0, 3);
-  const coreTeam = TEAM_MEMBERS.filter((m) => m.group === 'core');
+  const toggleRigid = useCallback(() => {
+    setInteractiveState((prev) => ({ ...prev, sandboxRigid: !prev.sandboxRigid }));
+  }, []);
+
+  const latestNews = NEWS_ITEMS.slice(0, 3);
 
   return (
     <>
-      {/* 1. HERO SECTION — Live Interactive 3D ENTscope */}
-      <section className="hero-section">
-        <div className="container hero-grid-home">
-          <div className="hero-copy-col">
-            <Link to="/news/top100-swiss-startup-newcomer-of-the-year-2026" className="hero-award-pill">
-              <Sparkles size={13.5} />
-              <span>Top100 Swiss Startup Newcomer of the Year 2026</span>
-              <ArrowRight size={13} />
-            </Link>
-
-            <h1>Empowering Doctors with Next-Gen Endoscopes</h1>
-
-            <p className="hero-lead">
-              We are developing endoscopes with variable stiffness, providing high control and
-              advanced tissue dissection capabilities—enabling new types of minimally invasive
-              procedures.
-            </p>
-
-            <div className="hero-cta-row">
+      {/* 1. HERO — Calm Typography + Seamless Real-Time 3D ENTscope */}
+      <section className="hero-band">
+        <div className="container hero-grid">
+          <div className="hero-copy">
+            <h1>{HOME_COPY.heroTitle}</h1>
+            <p className="lead">{HOME_COPY.heroBody}</p>
+            <div className="hero-actions">
               <Link to="/contact-us" className="btn-primary">
                 Contact us
-                <ArrowRight size={16} />
+                <ArrowRight size={15} />
               </Link>
               <Link to="/technology" className="btn-secondary">
                 Our Technology
-              </Link>
-            </div>
-
-            <div className="hero-micro-note">
-              <span>EPFL Spin-Off</span>
-              <span>·</span>
-              <span>Variable Stiffness ENTscope</span>
-              <span>·</span>
-              <Link to="/studio" className="inline-link">
-                Open 3D Video Studio →
               </Link>
             </div>
           </div>
@@ -121,199 +79,109 @@ export const HomePage: React.FC = () => {
               exportProgress={null}
               engineRef={engineRef}
               onHudUpdate={handleHudUpdate}
+              inlineControls={{
+                onToggleMode: toggleMode,
+                onToggleRigid: toggleRigid,
+              }}
             />
-
-            {/* Sleek Inline 3D Interaction Strip */}
-            <div className="hero-canvas-toolbar">
-              <div className="segmented-control">
-                <button
-                  type="button"
-                  className={`segmented-btn ${interactiveState.mode === 'cinema' ? 'active' : ''}`}
-                  onClick={() => updateState({ mode: 'cinema', isPlaying: true })}
-                >
-                  <Film size={13} />
-                  Auto Demo
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-btn ${interactiveState.mode === 'sandbox' ? 'active' : ''}`}
-                  onClick={() => updateState({ mode: 'sandbox' })}
-                >
-                  <Gamepad2 size={13} />
-                  Try Interactive 3D
-                </button>
-              </div>
-
-              {interactiveState.mode === 'cinema' ? (
-                <div className="toolbar-right-group">
-                  <span className="beat-counter">
-                    {hud.beat.index + 1}/8 · {hud.beat.shortLabel}
-                  </span>
-                  <button
-                    type="button"
-                    className="mini-icon-btn"
-                    onClick={() => updateState({ isPlaying: !interactiveState.isPlaying })}
-                    aria-label={interactiveState.isPlaying ? 'Pause animation' : 'Play animation'}
-                  >
-                    {interactiveState.isPlaying ? <Pause size={13} /> : <Play size={13} />}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className={`mini-action-btn ${interactiveState.sandboxRigid ? 'rigid' : 'soft'}`}
-                  onClick={() => updateState({ sandboxRigid: !interactiveState.sandboxRigid })}
-                >
-                  {interactiveState.sandboxRigid ? <Lock size={13} /> : <Unlock size={13} />}
-                  {interactiveState.sandboxRigid ? 'Unlock Soft' : 'Lock Rigid'}
-                </button>
-              )}
-            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. CREDIBILITY TELEMETRY STRIP (Deep Surgical Navy) */}
-      <section className="credibility-strip-wrap">
-        <div className="container">
-          <div className="credibility-strip">
-            {CREDIBILITY_STATS.map((stat) => (
-              <div key={stat.label} className="credibility-item">
-                <div className="credibility-val">{stat.value}</div>
-                <div className="credibility-label">{stat.label}</div>
-                <div className="credibility-detail">{stat.detail}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 2. QUIET MONOCHROME PARTNER STRIP */}
+      <PartnerStrip />
 
-      {/* 3. SWISS RESEARCH & VENTURE PARTNER MARQUEE */}
-      <PartnerMarquee />
-
-      {/* 4. BENEFITS SECTION (Sticky Left + 4 Gradient Stakeholder Cards) */}
-      <section className="section-pad">
-        <div className="container benefits-split">
-          <div className="benefits-sticky-left">
-            <span className="eyebrow-pill">BENEFITS</span>
-            <h2>Added value for all stakeholders</h2>
-            <p className="section-lead">
-              Our first product—the <strong>Variable Stiffness ENTscope</strong>—is engineered for
-              complex sinus and larynx procedures, uniting atraumatic flexible reach with rigid
-              dissection force.
-            </p>
-            <div className="benefits-left-links">
-              <Link to="/clinical-need" className="btn-secondary">
-                Explore the Clinical Need
-                <ArrowRight size={15} />
-              </Link>
-            </div>
+      {/* 3. BENEFITS — Sticky Left + Clean 2×2 Hairline Architectural Grid */}
+      <section className="band">
+        <div className="container split-sticky">
+          <div className="sticky-col">
+            <span className="eyebrow">{HOME_COPY.benefitsEyebrow}</span>
+            <h2>{HOME_COPY.benefitsHeading}</h2>
+            <p className="lead">{HOME_COPY.benefitsIntro}</p>
           </div>
 
-          <div className="benefits-cards-stack">
+          <div className="hairline-grid-2">
             {STAKEHOLDER_BENEFITS.map((item) => (
-              <article key={item.id} className="benefit-card">
-                <div className="benefit-card-top">
-                  <div className="benefit-icon-box">{BENEFIT_ICONS[item.id]}</div>
-                  <span className="benefit-metric-pill">{item.metricBadge}</span>
-                </div>
-                <span className="benefit-audience">{item.audience}</span>
-                <h3>{item.headline}</h3>
+              <article key={item.id} className="hairline-cell">
+                <span className="cell-index">{item.num}</span>
+                <h3>{item.audience}</h3>
                 <p>{item.description}</p>
               </article>
             ))}
           </div>
         </div>
-
-        {/* Interactive Hospital OR Savings Estimator */}
-        <div className="container" style={{ marginTop: 48 }}>
-          <OrRoiCalculator />
-        </div>
       </section>
 
-      {/* 5. WHO WE ARE — EPFL Spin-Off Heritage */}
-      <section className="section-pad section-tint">
-        <div className="container two-col-feature">
-          <div>
-            <EpflResearchVisual />
+      {/* 4. WHO WE ARE — Museum-Grade Swiss Robotics Lab Studio Photo */}
+      <section className="band band-alabaster">
+        <div className="container editorial-split">
+          <div className="editorial-media">
+            <div className="editorial-photo-frame">
+              <img
+                src="/images/epfl-robotics-lab.jpg"
+                alt="Precision medical robotics optical alignment bench"
+                loading="lazy"
+              />
+            </div>
           </div>
 
-          <div className="feature-copy">
-            <span className="eyebrow-pill">WHO WE ARE</span>
-            <h2>The people behind Dexterous Endoscopes</h2>
-            <p className="section-lead">
-              Spun out of EPFL’s Laboratory of Intelligent Systems after more than{' '}
-              <strong>8 years of foundational stiffness-modulation research</strong>, our team
-              combines surgical robotics inventors, seasoned medtech QA/RA leaders, and clinical ENT
-              & urology advisors from CHUV, Oxford, and Cambridge.
-            </p>
-
-            <div className="mini-team-chips">
-              {coreTeam.map((m) => (
-                <div key={m.id} className="mini-team-chip">
-                  <span className="mini-avatar" style={{ background: m.accent }}>
-                    {m.initials}
-                  </span>
-                  <div>
-                    <strong>{m.name}</strong>
-                    <span>{m.role}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ marginTop: 28 }}>
-              <Link to="/team" className="btn-primary">
-                Meet the team & advisors
-                <ArrowRight size={16} />
-              </Link>
-            </div>
+          <div className="editorial-copy">
+            <span className="eyebrow">{HOME_COPY.whoEyebrow}</span>
+            <h2>{HOME_COPY.whoHeading}</h2>
+            <p>{HOME_COPY.whoBody}</p>
+            <Link to="/team" className="text-link">
+              Meet the team
+              <ArrowRight size={15} />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* 6. NEWS & MILESTONES (Aligned Grid, Single Arrow, Clean Semantics) */}
-      <section className="section-pad">
+      {/* 5. NEWS — Minimal Monocle-Style Editorial Rows */}
+      <section className="band">
         <div className="container">
-          <div className="section-header-row">
+          <div className="section-head-flex">
             <div>
-              <span className="eyebrow-pill">NEWS & MILESTONES</span>
-              <h2>Our latest achievements</h2>
+              <span className="eyebrow">{HOME_COPY.newsEyebrow}</span>
+              <h2>{HOME_COPY.newsHeading}</h2>
             </div>
-            <Link to="/news" className="btn-secondary">
+            <Link to="/news" className="text-link">
               All news
               <ArrowRight size={15} />
             </Link>
           </div>
 
-          <div className="news-grid-3">
-            {latestNews.map((article) => (
-              <article key={article.slug} className="news-card">
-                <div className={`news-card-banner hue-${article.accentHue}`}>
-                  <span className="news-banner-tag">{article.highlightTag}</span>
-                  <span className="news-banner-date">{article.date}</span>
+          <div className="editorial-list">
+            {latestNews.map((item) => (
+              <Link
+                key={item.slug}
+                to={`/news/${item.slug}`}
+                className="editorial-row"
+              >
+                <span
+                  className={`editorial-cat ${
+                    item.category === 'Fundraising' ? 'is-fundraising' : ''
+                  }`}
+                >
+                  {item.category}
+                </span>
+                <div>
+                  <div className="editorial-row-title">{item.title}</div>
+                  {item.summary && (
+                    <p className="editorial-row-summary">{item.summary}</p>
+                  )}
                 </div>
-                <div className="news-card-body">
-                  <div className="news-meta-row">
-                    <span className={`category-pill cat-${article.category.toLowerCase()}`}>
-                      {article.category}
-                    </span>
-                    <span className="read-time">{article.readTime}</span>
-                  </div>
-                  <h3>{article.title}</h3>
-                  <p>{article.summary}</p>
-                  <Link to={`/news/${article.slug}`} className="news-read-link">
-                    Read article
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </article>
+                <span className="editorial-row-arrow">
+                  Read more
+                  <ArrowUpRight size={15} />
+                </span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 7. BOTTOM CTA BANNER */}
+      {/* 6. CLOSING CTA */}
       <CtaBanner />
     </>
   );

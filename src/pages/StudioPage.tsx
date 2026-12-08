@@ -16,11 +16,6 @@ const INITIAL_HUD: HudSnapshot = {
   mode: 'cinema',
 };
 
-/**
- * Dedicated 3D ENTscope Video & Interactive Sandbox Studio (/studio).
- * Lets you switch 1:1 Hero vs 16:9 Pitch Deck ratios, scrub all 8 story beats,
- * manipulate the 3D shaft live, and export crisp 1080p loop videos in 1 click.
- */
 export const StudioPage: React.FC = () => {
   const engineRef = useRef<DexterousEngine | null>(null);
   const [aspect, setAspect] = useState<'1:1' | '16:9'>('1:1');
@@ -110,20 +105,16 @@ export const StudioPage: React.FC = () => {
   }, []);
 
   return (
-    <section className="subpage-hero" style={{ paddingBottom: 64 }}>
+    <section className="page-header-band">
       <div className="container">
-        <PageBreadcrumb items={[{ label: '3D Animation Studio' }]} />
+        <PageBreadcrumb items={[{ label: '3D Studio' }]} />
 
-        <div className="section-header-row" style={{ marginBottom: 24 }}>
+        <div className="section-head-flex" style={{ marginBottom: 28 }}>
           <div>
-            <span className="eyebrow-pill">INTERACTIVE 3D & VIDEO EXPORTER</span>
-            <h1 style={{ fontSize: 'clamp(2rem, 3.2vw, 2.8rem)', marginBottom: 6 }}>
-              ENTscope 3D Demo & Video Studio
-            </h1>
-            <p style={{ color: 'var(--ink-muted)', fontSize: 15 }}>
-              Scrub all 8 clinical beats, test the interactive stiffness lock (
-              <kbd className="kbd-chip">Space</kbd> key), or render a crisp 1080p MP4/WebM cut for
-              hero cards and investor decks.
+            <h1>3D Animation Studio</h1>
+            <p className="lead" style={{ fontSize: 15 }}>
+              Press <kbd className="kbd-chip">Space</kbd> to pause or lock stiffness, or export a
+              1080p video loop.
             </p>
           </div>
 
@@ -134,7 +125,7 @@ export const StudioPage: React.FC = () => {
               onClick={() => setAspect('1:1')}
             >
               <Maximize2 size={13.5} />
-              1:1 Hero Square
+              1:1
             </button>
             <button
               type="button"
@@ -142,7 +133,7 @@ export const StudioPage: React.FC = () => {
               onClick={() => setAspect('16:9')}
             >
               <Monitor size={13.5} />
-              16:9 Pitch Deck
+              16:9
             </button>
           </div>
         </div>
@@ -157,6 +148,7 @@ export const StudioPage: React.FC = () => {
               exportProgress={exportProgress}
               engineRef={engineRef}
               onHudUpdate={handleHudUpdate}
+              showProgressBar
             />
           </div>
 

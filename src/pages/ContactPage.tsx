@@ -1,24 +1,15 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, ExternalLink, Globe, Mail, MapPin } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { PageBreadcrumb } from '../components/SiteLayout';
-import { BRAND_CONTACT } from '../data/siteContent';
-
-const INQUIRY_TYPES = [
-  'Healthcare Professional',
-  'Investor Inquiry',
-  'Partnership Opportunity',
-  'Product Feedback',
-  'General Question',
-  'Other',
-] as const;
+import { BRAND_CONTACT, CONTACT_COPY } from '../data/siteContent';
 
 export const ContactPage: React.FC = () => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [inquiryType, setInquiryType] = useState<string>(INQUIRY_TYPES[0]);
+  const [role, setRole] = useState<string>(CONTACT_COPY.radioOptions[0]);
   const [message, setMessage] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -27,7 +18,7 @@ export const ContactPage: React.FC = () => {
     firstName.trim().length > 0 &&
     lastName.trim().length > 0 &&
     email.includes('@') &&
-    message.trim().length > 3 &&
+    message.trim().length > 2 &&
     agreed;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -38,110 +29,86 @@ export const ContactPage: React.FC = () => {
 
   return (
     <>
-      <section className="subpage-hero">
+      <section className="page-header-band">
         <div className="container">
-          <PageBreadcrumb items={[{ label: 'Contact Us' }]} />
-          <span className="eyebrow-pill">GET IN TOUCH</span>
-          <h1>Connect with Dexterous Endoscopes</h1>
-          <p className="hero-lead" style={{ maxWidth: 640, marginBottom: 0 }}>
-            Interested in preclinical ENTscope evaluations, clinical research collaborations, or
-            strategic investment? Reach our teams in Switzerland or the United States.
-          </p>
+          <PageBreadcrumb items={[{ label: 'Contact us' }]} />
+          <div className="page-header-inner">
+            <h1>{CONTACT_COPY.heading}</h1>
+            <p className="lead">{CONTACT_COPY.subtitle}</p>
+          </div>
         </div>
       </section>
 
-      <section className="section-pad section-tint">
-        <div className="container contact-grid">
-          {/* Left: Verified Dual Office Info + Reconciled Email */}
-          <div className="contact-info-col">
-            <div className="office-card">
-              <div className="office-card-head">
-                <MapPin size={18} />
-                <span>Switzerland Headquarters</span>
-              </div>
-              <h3>{BRAND_CONTACT.swissOffice.entity}</h3>
-              <p className="office-sub">{BRAND_CONTACT.swissOffice.location}</p>
-              <p>{BRAND_CONTACT.swissOffice.street}</p>
-              <p>{BRAND_CONTACT.swissOffice.city}</p>
+      <section className="band band-alabaster">
+        <div className="container contact-layout">
+          {/* Left: Verbatim Swiss & US Offices + Contact Email */}
+          <div className="address-stack">
+            <div className="address-block">
+              <span className="eyebrow">Switzerland</span>
+              {BRAND_CONTACT.swissOffice.lines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
             </div>
 
-            <div className="office-card">
-              <div className="office-card-head">
-                <Globe size={18} />
-                <span>United States Office</span>
-              </div>
-              <h3>{BRAND_CONTACT.usOffice.entity}</h3>
-              <p className="office-sub">{BRAND_CONTACT.usOffice.location}</p>
-              <p>{BRAND_CONTACT.usOffice.street}</p>
-              <p>{BRAND_CONTACT.usOffice.city}</p>
+            <div className="address-block">
+              <span className="eyebrow">United States</span>
+              {BRAND_CONTACT.usOffice.lines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
             </div>
 
-            <div className="office-card">
-              <div className="office-card-head">
-                <Mail size={18} />
-                <span>Direct Channels</span>
-              </div>
-              <a href={`mailto:${BRAND_CONTACT.email}`} className="contact-direct-link">
-                {BRAND_CONTACT.email}
-              </a>
-              <a
-                href={BRAND_CONTACT.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                className="contact-direct-link"
-                style={{ marginTop: 8 }}
-              >
-                LinkedIn · Dexterous Endoscopes
-                <ExternalLink size={13.5} />
-              </a>
+            <div className="address-block">
+              <span className="eyebrow">Email</span>
+              <p style={{ marginBottom: 14 }}>
+                <a href={BRAND_CONTACT.emailHref} className="text-link">
+                  {BRAND_CONTACT.emailDisplay}
+                </a>
+              </p>
+              <p>
+                <a
+                  href={BRAND_CONTACT.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-link"
+                >
+                  LinkedIn
+                  <ArrowUpRight size={14} />
+                </a>
+              </p>
             </div>
           </div>
 
-          {/* Right: Validated Interactive Form */}
-          <div className="form-surface-card">
+          {/* Right: Clean Verbatim Inquiry Form */}
+          <div>
             {submitted ? (
-              <div className="form-success-box">
-                <CheckCircle2 size={30} />
-                <div>
-                  <h3>Message sent — thank you, {firstName}!</h3>
-                  <p>
-                    We have logged your <strong>{inquiryType}</strong> inquiry and will respond to{' '}
-                    <strong>{email}</strong> shortly. For urgent clinical requests, you can also
-                    email{' '}
-                    <a href={`mailto:${BRAND_CONTACT.email}`} className="inline-link">
-                      {BRAND_CONTACT.email}
-                    </a>
-                    .
-                  </p>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    style={{ marginTop: 16 }}
-                    onClick={() => {
-                      setSubmitted(false);
-                      setFirstName('');
-                      setLastName('');
-                      setEmail('');
-                      setPhone('');
-                      setMessage('');
-                      setAgreed(false);
-                    }}
-                  >
-                    Send another message
-                  </button>
-                </div>
+              <div className="form-confirm">
+                <h3>Thank you, {firstName}.</h3>
+                <p>
+                  Your message regarding <strong>{role}</strong> has been prepared for{' '}
+                  <strong>{email}</strong>.
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ marginTop: 20 }}
+                  onClick={() => {
+                    setSubmitted(false);
+                    setFirstName('');
+                    setLastName('');
+                    setEmail('');
+                    setPhone('');
+                    setMessage('');
+                    setAgreed(false);
+                  }}
+                >
+                  Send another message
+                </button>
               </div>
             ) : (
               <form className="swiss-form" onSubmit={handleSubmit}>
-                <h2 style={{ marginBottom: 6 }}>Send us a message</h2>
-                <p style={{ color: 'var(--ink-muted)', fontSize: 14.5, marginBottom: 18 }}>
-                  Select the inquiry category that best describes you so we route your message to
-                  the right founder or advisor.
-                </p>
-
-                <div className="form-row-2">
-                  <label className="form-field">
-                    <span>First Name *</span>
+                <div className="form-grid-2">
+                  <label className="field">
+                    <span>First Name</span>
                     <input
                       type="text"
                       required
@@ -150,8 +117,9 @@ export const ContactPage: React.FC = () => {
                       onChange={(e) => setFirstName(e.target.value)}
                     />
                   </label>
-                  <label className="form-field">
-                    <span>Last Name *</span>
+
+                  <label className="field">
+                    <span>Last Name</span>
                     <input
                       type="text"
                       required
@@ -162,56 +130,57 @@ export const ContactPage: React.FC = () => {
                   </label>
                 </div>
 
-                <div className="form-row-2">
-                  <label className="form-field">
-                    <span>Email Address *</span>
+                <div className="form-grid-2">
+                  <label className="field">
+                    <span>Email Address</span>
                     <input
                       type="email"
                       required
-                      placeholder="name@hospital.org"
+                      placeholder="email@gmail.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </label>
-                  <label className="form-field">
-                    <span>Phone (Optional)</span>
+
+                  <label className="field">
+                    <span>Phone number</span>
                     <input
                       type="tel"
-                      placeholder="+41 21 000 00 00"
+                      placeholder="+41 00 00 00"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                     />
                   </label>
                 </div>
 
-                <fieldset className="inquiry-fieldset">
-                  <legend>Inquiry Category *</legend>
-                  <div className="inquiry-pills-grid">
-                    {INQUIRY_TYPES.map((type) => (
+                <fieldset className="radio-group">
+                  <legend>{CONTACT_COPY.radioLabel}</legend>
+                  <div className="radio-pills">
+                    {CONTACT_COPY.radioOptions.map((opt) => (
                       <button
-                        key={type}
+                        key={opt}
                         type="button"
-                        className={`inquiry-chip ${inquiryType === type ? 'active' : ''}`}
-                        onClick={() => setInquiryType(type)}
+                        className={`radio-pill ${role === opt ? 'active' : ''}`}
+                        onClick={() => setRole(opt)}
                       >
-                        {type}
+                        {opt}
                       </button>
                     ))}
                   </div>
                 </fieldset>
 
-                <label className="form-field">
-                  <span>Your Message *</span>
+                <label className="field">
+                  <span>Message</span>
                   <textarea
-                    rows={4}
+                    rows={5}
                     required
-                    placeholder="Tell us about your clinical specialty, partnership interest, or question..."
+                    placeholder="Your Message"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                   />
                 </label>
 
-                <label className="checkbox-field">
+                <label className="checkbox-row">
                   <input
                     type="checkbox"
                     checked={agreed}
@@ -219,21 +188,18 @@ export const ContactPage: React.FC = () => {
                   />
                   <span>
                     I agree to the{' '}
-                    <Link to="/terms" className="inline-link">
-                      Terms & Conditions
-                    </Link>{' '}
-                    and{' '}
-                    <Link to="/privacy-policy" className="inline-link">
-                      Privacy Policy
+                    <Link to="/terms" className="text-link">
+                      terms
                     </Link>
-                    .
                   </span>
                 </label>
 
-                <button type="submit" className="btn-primary" disabled={!isValid}>
-                  Send Message
-                  <ArrowRight size={16} />
-                </button>
+                <div>
+                  <button type="submit" className="btn-primary" disabled={!isValid}>
+                    Submit
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
               </form>
             )}
           </div>
