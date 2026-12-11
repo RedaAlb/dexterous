@@ -28,6 +28,8 @@ interface HeroCanvasCardProps {
   };
   /** Shows progress hairline (used on Studio page) */
   showProgressBar?: boolean;
+  /** Hides the 01/04 step pill when an external workflow stepper owns numbering */
+  hideStepCounter?: boolean;
 }
 
 export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
@@ -40,6 +42,7 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
   onInteractiveSync,
   inlineControls,
   showProgressBar = false,
+  hideStepCounter = false,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const onHudRef = useRef(onHudUpdate);
@@ -137,6 +140,8 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
                       : 'Drag shaft or knob · Click trigger'}
                 </span>
               </div>
+            ) : hideStepCounter ? (
+              <div />
             ) : (
               <div className="hud-step-counter">
                 <span>0{hud.beat.index + 1}</span>

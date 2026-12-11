@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { DexterousEngine } from '../scene/DexterousEngine';
 import { ActiveTool, HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
+import { ApplicationSchematic } from '../components/ClinicalVisuals';
 import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
 import {
   CLINICAL_APPLICATIONS,
@@ -12,7 +13,7 @@ import {
 } from '../data/siteContent';
 
 const INITIAL_HUD: HudSnapshot = {
-  time: 5.9,
+  time: 6.2,
   beat: STORY_BEATS[1],
   badgeState: 'soft',
   badgeProgress: 0,
@@ -101,26 +102,28 @@ export const TechnologyPage: React.FC = () => {
               </Link>
             </div>
 
-            <div className="editorial-media">
-              <div className="editorial-photo-frame">
+            <figure className="editorial-media photo-figure">
+              <div className="photo-frame">
                 <img
-                  src="/images/news-epfl-feature.jpg"
-                  alt="Contemporary Lausanne university research campus architecture"
+                  src="/assets/photos/epfl-lab.png"
+                  alt="EPFL Laboratory of Intelligent Systems in Lausanne, Switzerland"
                   loading="lazy"
                 />
               </div>
-            </div>
+              <figcaption className="photo-caption">
+                EPFL Laboratory of Intelligent Systems, Lausanne — 8+ years of variable stiffness medical robotics research.
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
 
-      {/* 2. Signature Deep-Navy 5-Step Interactive 3D Walkthrough */}
-      <section className="tech-dark-band">
+      {/* 2. Calm Swiss Paper 5-Step ENTscope Interactive Walkthrough */}
+      <section className="tech-workflow-band">
         <div className="container">
-          <span className="eyebrow">Variable Stiffness ENTscope</span>
+          <span className="section-label">Variable Stiffness ENTscope</span>
           <h2>{TECHNOLOGY_COPY.stepsHeading}</h2>
 
-          {/* Mobile-native horizontal step selector so 3D view stays immediately above */}
           <div className="mobile-step-pills" role="tablist" aria-label="Procedure steps">
             {TECH_WORKFLOW_STEPS.map((s, idx) => (
               <button
@@ -144,7 +147,9 @@ export const TechnologyPage: React.FC = () => {
                   <button
                     key={s.step}
                     type="button"
-                    className={`tech-step-btn ${isActive ? 'active' : ''}`}
+                    className={`tech-step-btn ${isActive ? 'active' : ''} ${
+                      s.state === 'soft' ? 'is-soft' : ''
+                    }`}
                     onClick={() => selectStep(idx)}
                   >
                     <span className="tech-step-num">0{s.step}</span>
@@ -166,6 +171,7 @@ export const TechnologyPage: React.FC = () => {
                 engineRef={engineRef}
                 onHudUpdate={handleHudUpdate}
                 onInteractiveSync={handleInteractiveSync}
+                hideStepCounter
                 inlineControls={{
                   onToggleMode: toggleMode,
                   onToggleRigid: toggleRigid,
@@ -178,39 +184,40 @@ export const TechnologyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Applications — Clean 2×2 Architectural Grid */}
+      {/* 3. Platform Applications — Scientific Vector Schematics */}
       <section className="band">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 48 }}>
-            <span className="eyebrow">Scalable platform</span>
+          <div className="page-header-inner" style={{ marginBottom: 44 }}>
+            <span className="section-label">Applications</span>
             <h2>{TECHNOLOGY_COPY.applicationsHeading}</h2>
             <p className="lead">{TECHNOLOGY_COPY.applicationsIntro}</p>
           </div>
 
-          <div className="apps-photo-grid">
+          <div className="apps-schematic-grid">
             {CLINICAL_APPLICATIONS.map((app) => (
-              <article key={app.number} className="app-photo-card">
-                <div className="editorial-photo-frame" style={{ marginBottom: 20 }}>
-                  <img src={app.image} alt={app.imageAlt} loading="lazy" />
+              <article
+                key={app.id}
+                className={`app-schematic-card ${app.status === 'Current' ? 'is-current' : ''}`}
+              >
+                <ApplicationSchematic id={app.id} />
+                <div className="app-schematic-body">
+                  <div className="app-status-row">
+                    <span className={`app-status ${app.status.toLowerCase()}`}>
+                      {app.status}
+                    </span>
+                  </div>
+                  <h3>{app.title}</h3>
+                  <p>{app.description}</p>
                 </div>
-                <div className="app-cell-top">
-                  <span className="cell-index" style={{ marginBottom: 0 }}>
-                    {app.number}
-                  </span>
-                  <span className={`app-status ${app.status.toLowerCase()}`}>
-                    {app.status}
-                  </span>
-                </div>
-                <h3>{app.title}</h3>
-                <p>{app.description}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 4. Preclinical Evaluation CTA */}
+      {/* 4. Preclinical Evaluation Closing Band */}
       <CtaBanner
+        variant="paper"
         heading={TECHNOLOGY_COPY.ctaHeading}
         body={TECHNOLOGY_COPY.ctaBody}
         primaryLabel="Contact us"

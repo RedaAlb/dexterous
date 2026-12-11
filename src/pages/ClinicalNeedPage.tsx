@@ -1,5 +1,6 @@
 import React from 'react';
 import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
+import { StiffnessTradeoffSchematic } from '../components/ClinicalVisuals';
 import { CLINICAL_NEED_COPY } from '../data/siteContent';
 
 export const ClinicalNeedPage: React.FC = () => {
@@ -10,27 +11,25 @@ export const ClinicalNeedPage: React.FC = () => {
         <div className="container">
           <PageBreadcrumb items={[{ label: 'Clinical need' }]} />
           <div className="page-header-inner">
-            <span className="eyebrow">Clinical need</span>
             <h1>{CLINICAL_NEED_COPY.heading}</h1>
             <p className="lead">{CLINICAL_NEED_COPY.intro}</p>
           </div>
         </div>
       </section>
 
-      {/* 2. Challenge in Sinus Surgeries — Side-by-Side Photo Comparison */}
-      <section className="band band-alabaster">
+      {/* 2. Challenge in Sinus Surgeries — Scientific Stiffness Trade-Off Schematic */}
+      <section className="band band-paper">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 48 }}>
-            <span className="eyebrow">{CLINICAL_NEED_COPY.sinusEyebrow}</span>
+          <div className="page-header-inner" style={{ marginBottom: 36 }}>
+            <span className="section-label">Challenge in sinus surgeries</span>
             <h2>{CLINICAL_NEED_COPY.sinusHeading}</h2>
           </div>
 
-          <div className="sinus-photo-grid">
+          <StiffnessTradeoffSchematic />
+
+          <div className="comparison-columns">
             {CLINICAL_NEED_COPY.sinusCards.map((card, idx) => (
-              <article key={card.label} className="sinus-photo-card">
-                <div className="editorial-photo-frame" style={{ marginBottom: 24 }}>
-                  <img src={card.image} alt={card.imageAlt} loading="lazy" />
-                </div>
+              <article key={card.label} className="comparison-col">
                 <div className="comparison-tag">
                   <span className={`comparison-dot ${idx === 1 ? 'is-soft' : ''}`} />
                   {card.label}
@@ -42,21 +41,24 @@ export const ClinicalNeedPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Challenge in Larynx Surgeries */}
+      {/* 3. Challenge in Larynx Surgeries — Authentic Clinical Illustration */}
       <section className="band">
         <div className="container editorial-split reverse">
-          <div className="editorial-media">
-            <div className="editorial-photo-frame">
+          <figure className="editorial-media photo-figure">
+            <div className="photo-frame">
               <img
-                src="/images/clinical-optics-macro.jpg"
-                alt="Precision brushed titanium endoscopic distal optical tip"
+                src="/assets/photos/larynx-clinical.webp"
+                alt="Clinical illustration of soft endoscope limitations during larynx and base-of-tongue procedures"
                 loading="lazy"
               />
             </div>
-          </div>
+            <figcaption className="photo-caption">
+              Retroflexion angles at the base of the tongue amplify tip tremor in conventional flexible scopes.
+            </figcaption>
+          </figure>
 
           <div className="editorial-copy">
-            <span className="eyebrow">{CLINICAL_NEED_COPY.larynxEyebrow}</span>
+            <span className="section-label">Challenge in larynx surgeries</span>
             <h2>{CLINICAL_NEED_COPY.larynxHeading}</h2>
 
             <div className="larynx-list">
@@ -71,11 +73,12 @@ export const ClinicalNeedPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Solution CTA */}
+      {/* 4. Solution Closing Band */}
       <CtaBanner
+        variant="paper"
         heading={CLINICAL_NEED_COPY.ctaHeading}
         body={CLINICAL_NEED_COPY.ctaBody}
-        primaryLabel="Learn more"
+        primaryLabel="Explore our technology"
         primaryTo="/technology"
       />
     </>

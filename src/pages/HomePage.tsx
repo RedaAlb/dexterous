@@ -5,7 +5,12 @@ import { DexterousEngine } from '../scene/DexterousEngine';
 import { ActiveTool, HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
 import { CtaBanner, PartnerStrip } from '../components/SiteLayout';
-import { HOME_COPY, NEWS_ITEMS, STAKEHOLDER_BENEFITS } from '../data/siteContent';
+import {
+  HOME_COPY,
+  NEWS_ITEMS,
+  PROOF_FACTS,
+  STAKEHOLDER_BENEFITS,
+} from '../data/siteContent';
 
 const INITIAL_HUD: HudSnapshot = {
   time: 0,
@@ -68,10 +73,11 @@ export const HomePage: React.FC = () => {
 
   return (
     <>
-      {/* 1. HERO — Calm Typography + Seamless Real-Time 3D ENTscope */}
+      {/* 1. HERO — Verbatim Clinical Headline + Interactive 4-Step 3D Scope */}
       <section className="hero-band">
         <div className="container hero-grid">
           <div className="hero-copy">
+            <span className="hero-origin-tag">EPFL Spin-off · Lausanne, Switzerland</span>
             <h1>{HOME_COPY.heroTitle}</h1>
             <p className="lead">{HOME_COPY.heroBody}</p>
             <div className="hero-actions">
@@ -106,23 +112,40 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. QUIET MONOCHROME PARTNER STRIP */}
+      {/* 2. QUIET FACTUAL PROOF STRIP (Verified copy figures only) */}
+      <section className="proof-band" aria-label="Key clinical and research facts">
+        <div className="container">
+          <div className="proof-grid">
+            {PROOF_FACTS.map((fact) => (
+              <div key={fact.label} className="proof-cell">
+                <div className="proof-value">{fact.value}</div>
+                <div className="proof-label">{fact.label}</div>
+                <p className="proof-detail">{fact.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. INSTITUTIONAL PARTNER LOGO WALL (Real Logos, Calm Static Grid) */}
       <PartnerStrip />
 
-      {/* 3. BENEFITS — Sticky Left + Clean 2×2 Hairline Architectural Grid */}
+      {/* 4. STAKEHOLDER VALUE — Clean Editorial Rows (No 01–04 boilerplate cards) */}
       <section className="band">
         <div className="container split-sticky">
           <div className="sticky-col">
-            <span className="eyebrow">{HOME_COPY.benefitsEyebrow}</span>
+            <span className="section-label">Benefits</span>
             <h2>{HOME_COPY.benefitsHeading}</h2>
             <p className="lead">{HOME_COPY.benefitsIntro}</p>
           </div>
 
-          <div className="hairline-grid-2">
+          <div className="stakeholder-list">
             {STAKEHOLDER_BENEFITS.map((item) => (
-              <article key={item.id} className="hairline-cell">
-                <span className="cell-index">{item.num}</span>
-                <h3>{item.audience}</h3>
+              <article key={item.id} className="stakeholder-row">
+                <div className="stakeholder-head">
+                  <h3>{item.audience}</h3>
+                  <span className="stakeholder-kicker">{item.kicker}</span>
+                </div>
                 <p>{item.description}</p>
               </article>
             ))}
@@ -130,21 +153,24 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. WHO WE ARE — Museum-Grade Swiss Robotics Lab Studio Photo */}
-      <section className="band band-alabaster">
+      {/* 5. WHO WE ARE — Real Preclinical Team Photograph */}
+      <section className="band band-paper">
         <div className="container editorial-split">
-          <div className="editorial-media">
-            <div className="editorial-photo-frame">
+          <figure className="editorial-media photo-figure">
+            <div className="photo-frame is-square">
               <img
-                src="/images/epfl-robotics-lab.jpg"
-                alt="Precision medical robotics optical alignment bench"
+                src="/assets/photos/dexterous-team.webp"
+                alt="Dexterous Endoscopes founders and CHUV ENT clinicians evaluating the variable stiffness endoscope prototype in the preclinical lab"
                 loading="lazy"
               />
             </div>
-          </div>
+            <figcaption className="photo-caption">
+              Preclinical usability evaluation with ENT clinicians and the Dexterous Endoscopes engineering team in Lausanne.
+            </figcaption>
+          </figure>
 
           <div className="editorial-copy">
-            <span className="eyebrow">{HOME_COPY.whoEyebrow}</span>
+            <span className="section-label">Who we are</span>
             <h2>{HOME_COPY.whoHeading}</h2>
             <p>{HOME_COPY.whoBody}</p>
             <Link to="/team" className="text-link">
@@ -155,45 +181,46 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. NEWS — Minimal Monocle-Style Editorial Rows */}
+      {/* 6. NEWSROOM PREVIEW — Latest 3 Real Milestones */}
       <section className="band">
         <div className="container">
           <div className="section-head-flex">
             <div>
-              <span className="eyebrow">{HOME_COPY.newsEyebrow}</span>
+              <span className="section-label">News</span>
               <h2>{HOME_COPY.newsHeading}</h2>
             </div>
             <Link to="/news" className="text-link">
-              All news
+              All {NEWS_ITEMS.length} updates
               <ArrowRight size={15} />
             </Link>
           </div>
 
-          <div className="news-photo-grid">
+          <div className="news-featured-grid">
             {latestNews.map((item) => (
               <Link
                 key={item.slug}
                 to={`/news/${item.slug}`}
-                className="news-photo-card"
+                className="news-featured-card"
               >
-                <div className="news-photo-thumb">
+                <div className="news-thumb">
                   <img src={item.image} alt={item.imageAlt} loading="lazy" />
                 </div>
-                <div className="news-photo-meta">
+                <div className="news-meta-line">
                   <span
-                    className={`editorial-cat ${
+                    className={`news-cat ${
                       item.category === 'Fundraising' ? 'is-fundraising' : ''
                     }`}
                   >
                     {item.category}
                   </span>
+                  {item.date && <span className="news-date">{item.date}</span>}
                 </div>
-                <h3 className="news-photo-title">{item.title}</h3>
+                <h3 className="news-card-title">{item.title}</h3>
                 {item.summary && (
-                  <p className="news-photo-summary">{item.summary}</p>
+                  <p className="news-card-summary">{item.summary}</p>
                 )}
-                <span className="news-photo-link">
-                  Read more
+                <span className="news-read-more">
+                  Read article
                   <ArrowUpRight size={14} />
                 </span>
               </Link>
@@ -202,8 +229,8 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 6. CLOSING CTA */}
-      <CtaBanner />
+      {/* 7. SWISS HORIZONTAL CLOSING BAND */}
+      <CtaBanner variant="paper" />
     </>
   );
 };

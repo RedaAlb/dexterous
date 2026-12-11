@@ -9,6 +9,16 @@ export const NewsDetailPage: React.FC = () => {
   const article = NEWS_ITEMS.find((n) => n.slug === slug) ?? NEWS_ITEMS[0];
   const moreNews = NEWS_ITEMS.filter((n) => n.slug !== article.slug).slice(0, 3);
 
+  // Deduplicate external reference links mentioned in the article body
+  const externalLinks = Array.from(
+    new Map(
+      article.paragraphs
+        .flatMap((p) => p.links)
+        .filter((l) => l.href.startsWith('http'))
+        .map((l) => [l.href, l])
+    ).values()
+  );
+
   useEffect(() => {
     document.title = `${article.title} | Dexterous Endoscopes`;
     return () => {
@@ -18,7 +28,7 @@ export const NewsDetailPage: React.FC = () => {
 
   return (
     <>
-      <section className="page-header-band">
+      <article className="page-header-band">
         <div className="container container-narrow">
           <PageBreadcrumb
             items={[
@@ -26,69 +36,96 @@ export const NewsDetailPage: React.FC = () => {
               { label: article.category },
             ]}
           />
-          <span className="eyebrow">{article.category}</span>
-          <h1>{article.title}</h1>
-          {article.summary && (
-            <p className="lead" style={{ marginBottom: 32 }}>
-              {article.summary}
-            </p>
-          )}
 
-          <div className="editorial-photo-frame" style={{ marginBottom: 32 }}>
-            <img src={article.image} alt={article.imageAlt} />
+          <div className="article-meta-bar">
+            <span
+              className={`news-cat ${
+                article.category === 'Fundraising' ? 'is-fundraising' : ''
+              }`}
+            >
+              {article.category}
+            </span>
+            {article.date && <span className="news-date">{article.date}</span>}
           </div>
 
-          <div className="hero-actions">
-            <a
-              href={article.externalUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-primary"
-            >
-              Read full article on dexterousendoscopes.com
-              <ArrowUpRight size={15} />
-            </a>
+          <h1>{article.title}</h1>
+
+          {article.image && (
+            <div className="article-hero-photo">
+              <img src={article.image} alt={article.imageAlt} />
+            </div>
+          )}
+
+          <div className="article-prose">
+            {article.paragraphs.map((blk, i) => {
+              if (blk.type === 'h2') return <h2 key={i}>{blk.text}</h2>;
+              if (blk.type === 'h3' || blk.type === 'h4') return <h3 key={i}>{blk.text}</h3>;
+              if (blk.type === 'blockquote') return <blockquote key={i}>{blk.text}</blockquote>;
+              return <p key={i}>{blk.text}</p>;
+            })}
+          </div>
+
+          {externalLinks.length > 0 && (
+            <div className="article-sources">
+              <span className="mono-label">References</span>
+              {externalLinks.map((lnk) => (
+                <a
+                  key={lnk.href}
+                  href={lnk.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-link"
+                >
+                  {lnk.label.startsWith('http')
+                    ? new URL(lnk.href).hostname.replace(/^www\./, '')
+                    : lnk.label}
+                  <ArrowUpRight size={14} />
+                </a>
+              ))}
+            </div>
+          )}
+
+          <div style={{ marginTop: 36 }}>
             <Link to="/news" className="btn-secondary">
               <ArrowLeft size={15} />
               All news
             </Link>
           </div>
         </div>
-      </section>
+      </article>
 
-      <section className="band band-alabaster">
+      <section className="band band-paper">
         <div className="container">
           <div className="section-head-flex">
-            <h2>More news</h2>
+            <h2>More updates</h2>
             <Link to="/news" className="text-link">
-              All news
+              All {NEWS_ITEMS.length} updates
             </Link>
           </div>
-          <div className="news-photo-grid">
+          <div className="news-featured-grid">
             {moreNews.map((item) => (
               <Link
                 key={item.slug}
                 to={`/news/${item.slug}`}
-                className="news-photo-card"
+                className="news-featured-card"
               >
-                <div className="news-photo-thumb">
+                <div className="news-thumb">
                   <img src={item.image} alt={item.imageAlt} loading="lazy" />
                 </div>
-                <div className="news-photo-meta">
+                <div className="news-meta-line">
                   <span
-                    className={`editorial-cat ${
+                    className={`news-cat ${
                       item.category === 'Fundraising' ? 'is-fundraising' : ''
                     }`}
                   >
                     {item.category}
                   </span>
+                  {item.date && <span className="news-date">{item.date}</span>}
                 </div>
-                <h3 className="news-photo-title">{item.title}</h3>
-                {item.summary && (
-                  <p className="news-photo-summary">{item.summary}</p>
-                )}
-                <span className="news-photo-link">
-                  Read more
+                <h3 className="news-card-title">{item.title}</h3>
+                {item.summary && <p className="news-card-summary">{item.summary}</p>}
+                <span className="news-read-more">
+                  Read article
                   <ArrowUpRight size={14} />
                 </span>
               </Link>
@@ -97,7 +134,7 @@ export const NewsDetailPage: React.FC = () => {
         </div>
       </section>
 
-      <CtaBanner />
+      <CtaBanner variant="white" />
     </>
   );
 };

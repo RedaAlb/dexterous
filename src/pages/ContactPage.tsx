@@ -11,20 +11,58 @@ export const ContactPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<string>(CONTACT_COPY.radioOptions[0]);
   const [message, setMessage] = useState('');
+  const [companyWebsite, setCompanyWebsite] = useState(''); // spam honeypot
   const [agreed, setAgreed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const isValid =
     firstName.trim().length > 0 &&
     lastName.trim().length > 0 &&
-    email.includes('@') &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
     message.trim().length > 2 &&
     agreed;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValid) return;
-    setSubmitted(true);
+    if (!isValid || submitting) return;
+
+    setSubmitting(true);
+    setErrorMsg(null);
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email,
+          phone,
+          role,
+          message,
+          companyWebsite,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+
+      if (!res.ok) {
+        setErrorMsg(
+          data.error ||
+            'Unable to send your message right now. Please write directly to info@dex-endo.com.'
+        );
+        return;
+      }
+
+      setSubmitted(true);
+    } catch {
+      setErrorMsg(
+        'Network error while sending your message. Please write directly to info@dex-endo.com.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -39,27 +77,27 @@ export const ContactPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="band band-alabaster">
+      <section className="band band-paper">
         <div className="container contact-layout">
           {/* Left: Verbatim Swiss & US Offices + Contact Email */}
           <div className="address-stack">
             <div className="address-block">
-              <span className="eyebrow">Switzerland</span>
+              <span className="section-label">Switzerland</span>
               {BRAND_CONTACT.swissOffice.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
 
             <div className="address-block">
-              <span className="eyebrow">United States</span>
+              <span className="section-label">United States</span>
               {BRAND_CONTACT.usOffice.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
 
             <div className="address-block">
-              <span className="eyebrow">Email</span>
-              <p style={{ marginBottom: 14 }}>
+              <span className="section-label">Direct</span>
+              <p style={{ marginBottom: 12 }}>
                 <a href={BRAND_CONTACT.emailHref} className="text-link">
                   {BRAND_CONTACT.emailDisplay}
                 </a>
@@ -78,14 +116,14 @@ export const ContactPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Clean Verbatim Inquiry Form */}
+          {/* Right: Production Inquiry Form wired to /api/contact */}
           <div>
             {submitted ? (
               <div className="form-confirm">
                 <h3>Thank you, {firstName}.</h3>
                 <p>
-                  Your message regarding <strong>{role}</strong> has been prepared for{' '}
-                  <strong>{email}</strong>.
+                  Your inquiry regarding <strong>{role}</strong> has been received. Our team will
+                  respond to <strong>{email}</strong> shortly.
                 </p>
                 <button
                   type="button"
@@ -106,13 +144,27 @@ export const ContactPage: React.FC = () => {
               </div>
             ) : (
               <form className="swiss-form" onSubmit={handleSubmit}>
+                {/* Invisible spam honeypot field */}
+                <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true">
+                  <label>
+                    Website
+                    <input
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={companyWebsite}
+                      onChange={(e) => setCompanyWebsite(e.target.value)}
+                    />
+                  </label>
+                </div>
+
                 <div className="form-grid-2">
                   <label className="field">
                     <span>First Name</span>
                     <input
                       type="text"
                       required
-                      placeholder="John"
+                      placeholder="First name"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                     />
@@ -123,7 +175,7 @@ export const ContactPage: React.FC = () => {
                     <input
                       type="text"
                       required
-                      placeholder="Smith"
+                      placeholder="Last name"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                     />
@@ -136,17 +188,17 @@ export const ContactPage: React.FC = () => {
                     <input
                       type="email"
                       required
-                      placeholder="email@gmail.com"
+                      placeholder="name@hospital.org"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </label>
 
                   <label className="field">
-                    <span>Phone number</span>
+                    <span>Phone number (optional)</span>
                     <input
                       type="tel"
-                      placeholder="+41 00 00 00"
+                      placeholder="+41 21 000 00 00"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                     />
@@ -174,7 +226,7 @@ export const ContactPage: React.FC = () => {
                   <textarea
                     rows={5}
                     required
-                    placeholder="Your Message"
+                    placeholder="How can we help?"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                   />
@@ -194,9 +246,18 @@ export const ContactPage: React.FC = () => {
                   </span>
                 </label>
 
+                {errorMsg && (
+                  <div className="form-alert" role="alert">
+                    {errorMsg}{' '}
+                    <a href={BRAND_CONTACT.emailHref} className="text-link">
+                      {BRAND_CONTACT.emailDisplay}
+                    </a>
+                  </div>
+                )}
+
                 <div>
-                  <button type="submit" className="btn-primary" disabled={!isValid}>
-                    Submit
+                  <button type="submit" className="btn-primary" disabled={!isValid || submitting}>
+                    {submitting ? 'Sending…' : 'Submit'}
                     <ArrowRight size={15} />
                   </button>
                 </div>

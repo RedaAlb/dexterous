@@ -12,7 +12,6 @@ export const CareersPage: React.FC = () => {
           <PageBreadcrumb items={[{ label: 'Careers' }]} />
           <div className="editorial-split">
             <div className="editorial-copy">
-              <span className="eyebrow">Join us!</span>
               <h1>{CAREERS_COPY.heading}</h1>
               <p>{CAREERS_COPY.body}</p>
               <Link to="/contact-us" className="btn-primary">
@@ -21,27 +20,31 @@ export const CareersPage: React.FC = () => {
               </Link>
             </div>
 
-            <div className="editorial-media">
-              <div className="editorial-photo-frame">
+            <figure className="editorial-media photo-figure">
+              <div className="photo-frame">
                 <img
-                  src="/images/news-bioalps-bind.jpg"
-                  alt="Swiss lakeside innovation terrace overlooking Lake Geneva and the Alps"
+                  src="/assets/news/04-our-new-home-biopole-supported-by-the-biop.png"
+                  alt="Biopôle life sciences campus in Epalinges, Lausanne — home of Dexterous Endoscopes"
+                  style={{ aspectRatio: '16 / 10' }}
                   loading="lazy"
                 />
               </div>
-            </div>
+              <figcaption className="photo-caption">
+                Biopôle life sciences campus in Epalinges, Lausanne.
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
 
-      <section className="band band-alabaster">
+      <section className="band band-paper">
         <div className="container">
-          <span className="eyebrow">Careers</span>
+          <span className="section-label">Careers</span>
           <h2>{CAREERS_COPY.sectionHeading}</h2>
           <div className="empty-positions">
             <p>{CAREERS_COPY.emptyNote}</p>
             <Link to="/contact-us" className="text-link">
-              Contact us
+              Send a spontaneous inquiry
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -49,9 +52,10 @@ export const CareersPage: React.FC = () => {
       </section>
 
       <CtaBanner
+        variant="white"
         heading={CLINICAL_NEED_COPY.ctaHeading}
         body={CLINICAL_NEED_COPY.ctaBody}
-        primaryLabel="Learn more"
+        primaryLabel="Explore our technology"
         primaryTo="/technology"
       />
     </>

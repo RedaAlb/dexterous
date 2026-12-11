@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight, Menu, X } from 'lucide-react';
 import { BRAND_CONTACT, HOME_COPY, PARTNERS } from '../data/siteContent';
-import { DexterousBrandLogo } from './ClinicalVisuals';
+import { DexterousBrandLogo } from './BrandLogo';
 
 const NAV_ITEMS = [
   { to: '/clinical-need', label: 'Clinical Need' },
@@ -42,29 +42,38 @@ export const PageBreadcrumb: React.FC<{
   </nav>
 );
 
-export const PartnerStrip: React.FC = () => {
-  const doubled = [...PARTNERS, ...PARTNERS];
-  return (
-    <section className="partners-band" aria-label="Partners and supporters">
-      <div className="marquee-viewport">
-        <div className="marquee-track">
-          {doubled.map((p, i) => (
-            <a
-              key={`${p.name}-${i}`}
-              href={p.url}
-              target="_blank"
-              rel="noreferrer"
-              className="partner-wordmark"
-            >
-              {p.name}
-            </a>
-          ))}
-        </div>
+/**
+ * Calm, institutional monochrome logo wall (replaces generic scrolling SaaS marquee).
+ */
+export const PartnerStrip: React.FC<{ label?: string }> = ({
+  label = 'Supported by Swiss & European research and clinical partners',
+}) => (
+  <section className="partners-band" aria-label="Partners and institutional supporters">
+    <div className="container">
+      <div className="partners-header">
+        <span className="mono-label">{label}</span>
       </div>
-    </section>
-  );
-};
+      <div className="partners-logo-grid">
+        {PARTNERS.map((p) => (
+          <a
+            key={p.name}
+            href={p.url}
+            target="_blank"
+            rel="noreferrer"
+            className="partner-logo-cell"
+            title={p.name}
+          >
+            <img src={p.logo} alt={p.name} loading="lazy" />
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+);
 
+/**
+ * Restrained Swiss horizontal closing band (replaces repeated rounded gradient SaaS CTA box).
+ */
 export const CtaBanner: React.FC<{
   heading?: string;
   body?: string;
@@ -72,6 +81,7 @@ export const CtaBanner: React.FC<{
   primaryTo?: string;
   secondaryLabel?: string;
   secondaryHref?: string;
+  variant?: 'paper' | 'white';
 }> = ({
   heading = HOME_COPY.ctaHeading,
   body = HOME_COPY.ctaBody,
@@ -79,27 +89,28 @@ export const CtaBanner: React.FC<{
   primaryTo = '/contact-us',
   secondaryLabel = 'LinkedIn',
   secondaryHref = BRAND_CONTACT.linkedin,
+  variant = 'paper',
 }) => (
-  <section className="cta-band">
-    <div className="container">
-      <div className="cta-panel">
+  <section className={`closing-band ${variant === 'paper' ? 'is-paper' : ''}`}>
+    <div className="container closing-inner">
+      <div className="closing-copy">
         <h2>{heading}</h2>
         <p>{body}</p>
-        <div className="cta-actions">
-          <Link to={primaryTo} className="btn-primary">
-            {primaryLabel}
-            <ArrowRight size={15} />
-          </Link>
-          <a
-            href={secondaryHref}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-secondary"
-          >
-            {secondaryLabel}
-            <ArrowUpRight size={15} />
-          </a>
-        </div>
+      </div>
+      <div className="closing-actions">
+        <Link to={primaryTo} className="btn-primary">
+          {primaryLabel}
+          <ArrowRight size={15} />
+        </Link>
+        <a
+          href={secondaryHref}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-secondary"
+        >
+          {secondaryLabel}
+          <ArrowUpRight size={15} />
+        </a>
       </div>
     </div>
   </section>
@@ -124,7 +135,7 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
     <div className="app-frame">
       <ScrollToTop />
 
-      {/* Quiet Swiss Glass Header */}
+      {/* Clean Swiss Editorial Header */}
       <header className="site-header">
         <div className="container header-inner">
           <Link to="/" className="brand-link" aria-label="Dexterous Endoscopes Home">
@@ -160,7 +171,7 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
         </div>
       </header>
 
-      {/* Serene Full-Height Mobile Navigation Overlay */}
+      {/* Clean Full-Height Mobile Navigation Overlay */}
       {mobileOpen && (
         <div className="mobile-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div className="mobile-overlay-body">
@@ -198,7 +209,7 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
 
       <main className="site-main">{children}</main>
 
-      {/* Minimal Deep Surgical Navy Footer */}
+      {/* Authoritative Deep-Navy Institutional Footer (no internal demo links) */}
       <footer className="site-footer">
         <div className="container footer-top">
           <div className="footer-brand">
@@ -206,8 +217,11 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
               <DexterousBrandLogo dark compact />
             </Link>
             <p className="footer-address">
-              StartLab · Route de la Corniche 5A, 1066 Epalinges, Switzerland
+              Route de la Corniche 5A, 1066 Epalinges, Switzerland
             </p>
+            <a href={BRAND_CONTACT.emailHref} className="footer-email">
+              {BRAND_CONTACT.emailDisplay}
+            </a>
           </div>
 
           <nav className="footer-nav" aria-label="Footer navigation">
@@ -230,13 +244,10 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
           <span>{BRAND_CONTACT.copyright}</span>
           <div className="footer-meta-links">
             <Link to="/privacy-policy">Privacy Policy</Link>
-            <Link to="/terms">Terms & Conditions</Link>
+            <Link to="/terms">Terms &amp; Conditions</Link>
             <a href={BRAND_CONTACT.linkedin} target="_blank" rel="noreferrer">
               LinkedIn
             </a>
-            <Link to="/studio" className="footer-studio-subtle">
-              3D Studio
-            </Link>
           </div>
         </div>
       </footer>
