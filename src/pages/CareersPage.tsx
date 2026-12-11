@@ -12,20 +12,25 @@ export const CareersPage: React.FC = () => {
           <PageBreadcrumb items={[{ label: 'Careers' }]} />
           <div className="editorial-split">
             <div className="editorial-copy">
-              <h1>{CAREERS_COPY.heading}</h1>
+              <span className="eyebrow">
+                <span className="eyebrow-dot" />
+                Careers in Lausanne
+              </span>
+              <h1>
+                Join our <span className="serif-accent">team</span>
+              </h1>
               <p>{CAREERS_COPY.body}</p>
               <Link to="/contact-us" className="btn-primary">
-                Contact us
+                <span>Contact us</span>
                 <ArrowRight size={15} />
               </Link>
             </div>
 
             <figure className="editorial-media photo-figure">
-              <div className="photo-frame">
+              <div className="photo-frame is-editorial-16-10">
                 <img
-                  src="/assets/news/04-our-new-home-biopole-supported-by-the-biop.png"
+                  src="/assets/news/04-our-new-home-biopole-supported-by-the-biop.webp"
                   alt="Biopôle life sciences campus in Epalinges, Lausanne — home of Dexterous Endoscopes"
-                  style={{ aspectRatio: '16 / 10' }}
                   loading="lazy"
                 />
               </div>
@@ -37,14 +42,17 @@ export const CareersPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="band band-paper">
+      <section className="band surface-mist">
         <div className="container">
-          <span className="section-label">Careers</span>
-          <h2>{CAREERS_COPY.sectionHeading}</h2>
+          <span className="eyebrow">
+            <span className="eyebrow-dot is-cobalt" />
+            Opportunities
+          </span>
+          <h2 style={{ marginTop: 10 }}>{CAREERS_COPY.sectionHeading}</h2>
           <div className="empty-positions">
             <p>{CAREERS_COPY.emptyNote}</p>
             <Link to="/contact-us" className="text-link">
-              Send a spontaneous inquiry
+              <span>Send a spontaneous inquiry</span>
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -52,7 +60,8 @@ export const CareersPage: React.FC = () => {
       </section>
 
       <CtaBanner
-        variant="white"
+        surface="white"
+        eyebrow="Our platform"
         heading={CLINICAL_NEED_COPY.ctaHeading}
         body={CLINICAL_NEED_COPY.ctaBody}
         primaryLabel="Explore our technology"

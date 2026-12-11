@@ -17,6 +17,7 @@ export interface NewsArticle {
   summary: string;
   image: string;
   imageAlt: string;
+  imageFit?: 'cover' | 'contain';
   paragraphs: ArticleBlock[];
 }
 
@@ -27,7 +28,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "News",
     "date": "September 13, 2026",
     "summary": "Dexterous Endoscopes was selected for the Innosuisse Startup Camp (All Industries), hosted by Swissnex in San Francisco from September 7 to 17, 2026.",
-    "image": "/assets/news/01-pitching-at-swissnex-startup-camp-in-san-f.jpg",
+    "image": "/assets/news/01-pitching-at-swissnex-startup-camp-in-san-f.webp",
     "imageAlt": "Pitching at Swissnex Startup Camp in San Francisco",
     "paragraphs": [
       {
@@ -65,7 +66,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
           }
         ]
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "dexterous-endoscopes-named-top100-swiss-startup-newcomer-of-the-year-2026",
@@ -73,7 +75,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "News",
     "date": "September 8, 2026",
     "summary": "Dexterous Endoscopes has been named Top100 Newcomer of the Year 2026, the award for the best newcomer in the Top100 Swiss Startup ranking.",
-    "image": "/assets/news/02-dexterous-endoscopes-named-top100-swiss-st.jpg",
+    "image": "/assets/news/02-dexterous-endoscopes-named-top100-swiss-st.webp",
     "imageAlt": "Dexterous Endoscopes named Top100 Swiss Startup Newcomer of the Year 2026",
     "paragraphs": [
       {
@@ -101,7 +103,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
           }
         ]
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "fit-supports-dexterous-endoscopes-with-a-chf-100k-tech-seed-loan",
@@ -109,7 +112,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "September 3, 2026",
     "summary": "The Foundation for Innovation and Technology (FIT) has awarded Dexterous Endoscopes a Tech Seed loan of CHF 100,000 to support the development of our endoscope, which can switch from a flexible to a…",
-    "image": "/assets/news/03-fit-supports-dexterous-endoscopes-with-a-c.png",
+    "image": "/assets/news/03-fit-supports-dexterous-endoscopes-with-a-c.webp",
     "imageAlt": "FIT supports Dexterous Endoscopes with a CHF 100k Tech Seed loan",
     "paragraphs": [
       {
@@ -142,7 +145,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
           }
         ]
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "our-new-home-biopole-supported-by-the-biopole-starting-fund",
@@ -150,7 +154,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "September 2, 2026",
     "summary": "Dexterous Endoscopes now has its office at Biopôle, the life sciences campus in Lausanne, and has been awarded CHF 63,000 in non-dilutive funding from the Biopôle Starting Fund.",
-    "image": "/assets/news/04-our-new-home-biopole-supported-by-the-biop.png",
+    "image": "/assets/news/04-our-new-home-biopole-supported-by-the-biop.webp",
     "imageAlt": "Our new home: Biopôle, supported by the Biopôle Starting Fund",
     "paragraphs": [
       {
@@ -183,7 +187,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
           }
         ]
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "featured-in-founded---the-trade-off-surgeons-face-every-day",
@@ -191,7 +196,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "News",
     "date": "May 4, 2026",
     "summary": "Founded, a Swiss startup media, published a feature on Dexterous Endoscopes and the problem we are solving in the operating room.",
-    "image": "/assets/news/05-featured-in-founded---the-trade-off-surgeo.jpg",
+    "image": "/assets/news/05-featured-in-founded---the-trade-off-surgeo.webp",
     "imageAlt": "Featured in Founded - the trade-off surgeons face every day",
     "paragraphs": [
       {
@@ -204,7 +209,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
           }
         ]
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "winner-out-of-30-startups-at-bioalps-bind-2026",
@@ -212,7 +218,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "News",
     "date": "April 1, 2026",
     "summary": "Dexterous Endoscopes won the BioAlps BIND 2026 Best Startup Award, selected out of 30 startups pitching in front of more than 340 participants from the life sciences ecosystem.",
-    "image": "/assets/news/06-winner-out-of-30-startups-at-bioalps-bind-.jpg",
+    "image": "/assets/news/06-winner-out-of-30-startups-at-bioalps-bind-.webp",
     "imageAlt": "Winner out of 30 startups at BioAlps BIND 2026",
     "paragraphs": [
       {
@@ -230,7 +236,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "Source: https://bioalps.org/bind-2026-crowns-four-life-sciences-winners/",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "featured-by-epfl-for-variable-stiffness-endoscope-innovation",
@@ -238,7 +245,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "News",
     "date": "March 27, 2026",
     "summary": "Dexterous Endoscopes has been featured in an official EPFL article highlighting its work on variable stiffness endoscopes enabling treatment in difficult-to-reach areas.",
-    "image": "/assets/news/07-featured-by-epfl-for-variable-stiffness-en.png",
+    "image": "/assets/news/07-featured-by-epfl-for-variable-stiffness-en.webp",
     "imageAlt": "Featured by EPFL for variable stiffness endoscope innovation",
     "paragraphs": [
       {
@@ -261,7 +268,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "https://actu.epfl.ch/news/variable-stiffness-endoscopes-enable-treatment-in/",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "canton-of-vaud-supports-dexterous-endoscopes-with-chf-250k",
@@ -269,7 +277,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "March 17, 2026",
     "summary": "Dexterous Endoscopes has been awarded support from the Canton of Vaud (SPEI, LADE program), with a total funding envelope of CHF 250k to accelerate the company’s development.",
-    "image": "/assets/news/08-canton-of-vaud-supports-dexterous-endoscop.png",
+    "image": "/assets/news/08-canton-of-vaud-supports-dexterous-endoscop.webp",
     "imageAlt": "Canton of Vaud supports Dexterous Endoscopes with CHF 250k",
     "paragraphs": [
       {
@@ -287,7 +295,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "This support will enable Dexterous Endoscopes to strengthen its team and accelerate the development of its novel endoscope for ear, nose, and throat procedures, with future applications in urology and gastrointestinal interventions. It represents a strong validation from the Canton of Vaud and reinforces the company’s position within the Swiss innovation ecosystem.",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "venture-kick-stage-3-completed-with-chf-150k-secured",
@@ -295,7 +304,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "March 11, 2026",
     "summary": "Dexterous Endoscopes has been awarded a total of CHF 150k through the Venture Kick program, successfully completing all three stages.",
-    "image": "/assets/news/09-venture-kick-stage-3-completed-with-chf-15.jpg",
+    "image": "/assets/news/09-venture-kick-stage-3-completed-with-chf-15.webp",
     "imageAlt": "Venture Kick Stage 3 completed with CHF 150k secured",
     "paragraphs": [
       {
@@ -313,7 +322,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "The funding will support continued development, preclinical validation, and preparation for the next phase of growth, including upcoming fundraising and regulatory steps toward market entry. Learn more: https://www.venturekick.ch/Dexterous-Endoscopes-receives-CHF-150000-from-Venture-Kick-to-create-nextgeneration-endoscopes-for-minimally-invasive-surgery",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "gebert-ruf-stiftung-innobooster-selection-to-scale-the-team",
@@ -321,7 +331,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "February 26, 2026",
     "summary": "Dexterous Endoscopes has been awarded CHF 150k from the Gebert Rüf Stiftung InnoBooster program to accelerate the development of its novel endoscope for ear, nose, and throat procedures, with future…",
-    "image": "/assets/news/10-gebert-ruf-stiftung-innobooster-selection-.jpg",
+    "image": "/assets/news/10-gebert-ruf-stiftung-innobooster-selection-.webp",
     "imageAlt": "Gebert Rüf Stiftung InnoBooster selection to scale the team",
     "paragraphs": [
       {
@@ -339,7 +349,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "This milestone represents a strong validation of the project’s potential and marks an important step in building the core team required to bring the technology to market. The picture shows a recent preclinical trial in London conducted with a key opinion leader, Prof. Martin Birchall, from UCLH. Learn more: https://www.startupticker.ch/en/news/innobooster-supports-five-early-stage-startups-with-chf-750-000",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "first-investment-out-of-130-startups-in-hsg-start-accelerator",
@@ -347,7 +358,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "December 20, 2025",
     "summary": "Dexterous Endoscopes was selected for the HSG START Accelerator, a highly competitive program supported by the University of St.",
-    "image": "/assets/news/11-first-investment-out-of-130-startups-in-hs.jpg",
+    "image": "/assets/news/11-first-investment-out-of-130-startups-in-hs.webp",
     "imageAlt": "First investment out of 130 startups in HSG START Accelerator",
     "paragraphs": [
       {
@@ -370,7 +381,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "Through the accelerator, the team worked closely with experienced mentors and investors, positioning Dexterous Endoscopes for its next stage of growth and fundraising. Learn more: https://www.unisg.ch/en/newsdetail/news/hsg-start-accelerator-eight-start-ups-complete-first-programme-cycle/ https://www.tagblatt.ch/wirtschaft/ostschweiz/hsg-start-accelerator-stgallen-soll-zum-start-up-leuchtturm-werden-ld.4088273",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "innosuisse-grant-and-coaching-secured-to-accelerate-clinical-validation",
@@ -378,7 +390,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "December 1, 2025",
     "summary": "Dexterous Endoscopes has secured the Innosuisse “Without Implementation Partner” grant together with Innosuisse Core Coaching, supporting the further development of its novel endoscope for ear, nose,…",
-    "image": "/assets/news/12-innosuisse-grant-and-coaching-secured-to-a.png",
+    "image": "/assets/news/12-innosuisse-grant-and-coaching-secured-to-a.webp",
     "imageAlt": "Innosuisse grant and coaching secured to accelerate clinical validation",
     "paragraphs": [
       {
@@ -391,7 +403,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "This support from Innosuisse, the Swiss Innovation Agency, represents a strong validation of the technological and entrepreneurial potential of the project, with a highly competitive selection process and a success rate of around 7%. We received support from Alliance in this grant application process. Alliance is a Swiss innovation office that connects companies with Swiss research institutions (like EPFL), helping them scope a project, find the right academic partner and get funding for it, for example through Innosuisse. The funding will be used to perform extensive preclinical trials with key opinion leaders across Europe, further validating the technology in real surgical settings.",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "dexterous-endoscopes-wins-venture-kick-stage-2",
@@ -399,7 +412,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "October 8, 2025",
     "summary": "Dexterous Endoscopes has been awarded CHF 40,000 from Venture Kick Stage 2 to further advance the development of its novel endoscope for ear, nose, and throat procedures, as well as future…",
-    "image": "/assets/news/13-dexterous-endoscopes-wins-venture-kick-sta.png",
+    "image": "/assets/news/13-dexterous-endoscopes-wins-venture-kick-sta.webp",
     "imageAlt": "Dexterous Endoscopes wins Venture Kick Stage 2",
     "paragraphs": [
       {
@@ -422,7 +435,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "Source: https://www.venturekick.ch/CHF-40000-for-adaptable-endoscopes-AIdriven-protein-optimization-and-nextgen-solar-installations",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "dexterous-endoscopes-wins-venture-kick-stage-1",
@@ -430,7 +444,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "August 21, 2025",
     "summary": "Dexterous Endoscopes has been selected as a winner of Venture Kick Stage 1, receiving CHF 10,000 in support.",
-    "image": "/assets/news/14-dexterous-endoscopes-wins-venture-kick-sta.png",
+    "image": "/assets/news/14-dexterous-endoscopes-wins-venture-kick-sta.webp",
     "imageAlt": "Selected for Venture Kick Stage 1",
     "paragraphs": [
       {
@@ -458,7 +472,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
           }
         ]
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "dexterous-endoscopes-team-and-clinical-advisors-at-ers-2025-in-budapest-9vk67",
@@ -466,7 +481,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "News",
     "date": "June 26, 2025",
     "summary": "Our team, alongside ENT clinical advisors Dr. Antoine Reinhard (Associate Physician, Head of the Rhinology Unit, CHUV) and Dr.",
-    "image": "/assets/news/15-dexterous-endoscopes-team-and-clinical-adv.jpg",
+    "image": "/assets/news/15-dexterous-endoscopes-team-and-clinical-adv.webp",
     "imageAlt": "Dexterous Endoscopes team and clinical advisors at ERS 2025 in Budapest",
     "paragraphs": [
       {
@@ -484,7 +499,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "Participation in ERS 2025 reinforced our collaboration with the clinical community and brought us closer to our goal of delivering safer, faster, and less invasive ENT surgery solutions.",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "cover"
   },
   {
     "slug": "dexterous-endoscopes-awarded-bridge-poc-extension-and-innovation-booster-robotics-support-with-pilot-study-at-chuv",
@@ -492,7 +508,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "July 1, 2025",
     "summary": "Dexterous Endoscopes has received two new instruments to advance the development of its variable stiffness endoscopes for ENT surgery: an additional CHF 65,000 from the Bridge Proof of Concept…",
-    "image": "/assets/news/16-dexterous-endoscopes-awarded-bridge-poc-ex.png",
+    "image": "/assets/news/16-dexterous-endoscopes-awarded-bridge-poc-ex.webp",
     "imageAlt": "Dexterous Endoscopes awarded Bridge PoC Extension and Innovation Booster Robotics support with pilot study at CHUV",
     "paragraphs": [
       {
@@ -510,7 +526,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "This support will accelerate progress toward a clinically validated device, strengthening both the technology and its adoption in real surgical practice.",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "dexterous-endoscopes-awarded-innovate4life-innosuisse-initial-coaching-and-enabled-by-design-support",
@@ -518,7 +535,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "January 10, 2025",
     "summary": "Dexterous Endoscopes has received three additional instruments to accelerate its development: the EPFL Innovate4Life (i4L) grant of CHF 30,000, the Innosuisse Initial Coaching grant, and support from…",
-    "image": "/assets/news/17-dexterous-endoscopes-awarded-innovate4life.png",
+    "image": "/assets/news/17-dexterous-endoscopes-awarded-innovate4life.webp",
     "imageAlt": "Dexterous Endoscopes awarded Innovate4Life, Innosuisse Initial Coaching, and Enabled by Design support",
     "paragraphs": [
       {
@@ -541,7 +558,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "These steps mark important progress toward making ENT surgeries faster, less invasive, and safer for patients.",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "dexterous-endoscopes-awarded-chf-130k-epfl-ignition-and-innogrant-funding",
@@ -549,7 +567,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "October 1, 2024",
     "summary": "Dexterous Endoscopes has received two competitive funding instruments from EPFL Startup Launchpad: an Ignition Grant of CHF 30,000 and an Innogrant of CHF 100,000.",
-    "image": "/assets/news/18-dexterous-endoscopes-awarded-chf-130k-epfl.png",
+    "image": "/assets/news/18-dexterous-endoscopes-awarded-chf-130k-epfl.webp",
     "imageAlt": "Dexterous Endoscopes awarded CHF 130k EPFL Ignition and Innogrant funding",
     "paragraphs": [
       {
@@ -572,7 +590,8 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "These steps mark important progress toward making ENT surgeries faster, less invasive, and safer for patients.",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   },
   {
     "slug": "bridge-proof-of-concept-grant",
@@ -580,7 +599,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     "category": "Fundraising",
     "date": "July 1, 2024",
     "summary": "We are proud to announce that Dexterous Endoscopes has been awarded the highly competitive Bridge Proof of Concept grant from the Swiss National Science Foundation (SNSF) and Innosuisse, amounting to…",
-    "image": "/assets/news/19-bridge-proof-of-concept-grant.png",
+    "image": "/assets/news/19-bridge-proof-of-concept-grant.webp",
     "imageAlt": "Dexterous Endoscopes secures CHF 130k Bridge Proof of Concept Grant",
     "paragraphs": [
       {
@@ -608,6 +627,7 @@ export const NEWS_ARTICLES: NewsArticle[] = [
         "text": "This milestone reflects the strong potential of our technology to make ENT surgeries less invasive, faster, and safer for patients worldwide.",
         "links": []
       }
-    ]
+    ],
+    "imageFit": "contain"
   }
 ];

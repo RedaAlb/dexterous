@@ -15,14 +15,14 @@ export interface StoryBeat {
   badgeState: 'soft' | 'rigid';
 }
 
-export const TOTAL_DURATION = 16.0;
+export const TOTAL_DURATION = 12.8;
 
 export const STORY_BEATS: StoryBeat[] = [
   {
     id: 'shape',
     index: 0,
     start: 0.0,
-    end: 3.8,
+    end: 3.0,
     shortLabel: 'Shape',
     headline: 'Flexible body changes shape',
     subline: 'Soft shaft bends smoothly to reach any curve',
@@ -31,8 +31,8 @@ export const STORY_BEATS: StoryBeat[] = [
   {
     id: 'tip',
     index: 1,
-    start: 3.8,
-    end: 7.4,
+    start: 3.0,
+    end: 6.0,
     shortLabel: 'Tip Knob',
     headline: 'Knob bends the tip',
     subline: 'Turn the control knob to aim the distal tip',
@@ -41,8 +41,8 @@ export const STORY_BEATS: StoryBeat[] = [
   {
     id: 'freeze',
     index: 2,
-    start: 7.4,
-    end: 10.8,
+    start: 6.0,
+    end: 8.7,
     shortLabel: 'Freeze',
     headline: 'Trigger freezes it rigid',
     subline: 'Squeeze to lock the entire shape solid',
@@ -51,8 +51,8 @@ export const STORY_BEATS: StoryBeat[] = [
   {
     id: 'treat',
     index: 3,
-    start: 10.8,
-    end: 16.0,
+    start: 8.7,
+    end: 12.8,
     shortLabel: 'Treat',
     headline: 'Perform steady treatment',
     subline: 'Locked rigid tip delivers precise surgical control',
@@ -60,8 +60,10 @@ export const STORY_BEATS: StoryBeat[] = [
   },
 ];
 
+export type CalloutId = 'flexBody' | 'knob' | 'bendTip' | 'trigger' | 'frozen' | 'treat';
+
 export interface CalloutTag {
-  id: string;
+  id: CalloutId;
   label: string;
   x: number; // normalized 0..1 across canvas width
   y: number; // normalized 0..1 across canvas height
@@ -78,6 +80,7 @@ export interface InteractiveState {
   cameraPreset: CameraPreset;
 }
 
+/** Discrete UI snapshot — only emitted to React when a discrete state actually changes! */
 export interface HudSnapshot {
   time: number;
   beat: StoryBeat;
@@ -88,6 +91,14 @@ export interface HudSnapshot {
   mode: 'cinema' | 'sandbox';
   callouts: CalloutTag[];
   rigidBounceHint: boolean;
+}
+
+/** Lightweight 60fps per-frame overlay payload applied directly to DOM refs (zero React renders). */
+export interface FrameOverlayPayload {
+  time: number;
+  captionOpacity: number;
+  badgeProgress: number;
+  callouts: CalloutTag[];
 }
 
 export function getBeatAtTime(t: number): StoryBeat {

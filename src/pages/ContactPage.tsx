@@ -71,35 +71,37 @@ export const ContactPage: React.FC = () => {
         <div className="container">
           <PageBreadcrumb items={[{ label: 'Contact us' }]} />
           <div className="page-header-inner">
-            <h1>{CONTACT_COPY.heading}</h1>
+            <h1>
+              Contact <span className="serif-accent">us</span>
+            </h1>
             <p className="lead">{CONTACT_COPY.subtitle}</p>
           </div>
         </div>
       </section>
 
-      <section className="band band-paper">
+      <section className="band surface-mist">
         <div className="container contact-layout">
-          {/* Left: Verbatim Swiss & US Offices + Contact Email */}
+          {/* Left: Verbatim Swiss & US Offices + Direct Email */}
           <div className="address-stack">
             <div className="address-block">
-              <span className="section-label">Switzerland</span>
+              <span className="eyebrow">Switzerland</span>
               {BRAND_CONTACT.swissOffice.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
 
             <div className="address-block">
-              <span className="section-label">United States</span>
+              <span className="eyebrow">United States</span>
               {BRAND_CONTACT.usOffice.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
 
             <div className="address-block">
-              <span className="section-label">Direct</span>
+              <span className="eyebrow">Direct</span>
               <p style={{ marginBottom: 12 }}>
                 <a href={BRAND_CONTACT.emailHref} className="text-link">
-                  {BRAND_CONTACT.emailDisplay}
+                  <span>{BRAND_CONTACT.emailDisplay}</span>
                 </a>
               </p>
               <p>
@@ -109,7 +111,7 @@ export const ContactPage: React.FC = () => {
                   rel="noreferrer"
                   className="text-link"
                 >
-                  LinkedIn
+                  <span>LinkedIn</span>
                   <ArrowUpRight size={14} />
                 </a>
               </p>
@@ -144,7 +146,6 @@ export const ContactPage: React.FC = () => {
               </div>
             ) : (
               <form className="swiss-form" onSubmit={handleSubmit}>
-                {/* Invisible spam honeypot field */}
                 <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true">
                   <label>
                     Website
@@ -257,7 +258,7 @@ export const ContactPage: React.FC = () => {
 
                 <div>
                   <button type="submit" className="btn-primary" disabled={!isValid || submitting}>
-                    {submitting ? 'Sending…' : 'Submit'}
+                    <span>{submitting ? 'Sending…' : 'Submit'}</span>
                     <ArrowRight size={15} />
                   </button>
                 </div>

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
+import { PageBreadcrumb } from '../components/SiteLayout';
 import { NEWS_ITEMS } from '../data/siteContent';
 
 export const NewsDetailPage: React.FC = () => {
@@ -9,7 +9,6 @@ export const NewsDetailPage: React.FC = () => {
   const article = NEWS_ITEMS.find((n) => n.slug === slug) ?? NEWS_ITEMS[0];
   const moreNews = NEWS_ITEMS.filter((n) => n.slug !== article.slug).slice(0, 3);
 
-  // Deduplicate external reference links mentioned in the article body
   const externalLinks = Array.from(
     new Map(
       article.paragraphs
@@ -51,7 +50,11 @@ export const NewsDetailPage: React.FC = () => {
           <h1>{article.title}</h1>
 
           {article.image && (
-            <div className="article-hero-photo">
+            <div
+              className={`article-hero-photo ${
+                article.imageFit === 'contain' ? 'is-contain' : ''
+              }`}
+            >
               <img src={article.image} alt={article.imageAlt} />
             </div>
           )}
@@ -67,7 +70,7 @@ export const NewsDetailPage: React.FC = () => {
 
           {externalLinks.length > 0 && (
             <div className="article-sources">
-              <span className="mono-label">References</span>
+              <span className="eyebrow">References</span>
               {externalLinks.map((lnk) => (
                 <a
                   key={lnk.href}
@@ -76,32 +79,39 @@ export const NewsDetailPage: React.FC = () => {
                   rel="noreferrer"
                   className="text-link"
                 >
-                  {lnk.label.startsWith('http')
-                    ? new URL(lnk.href).hostname.replace(/^www\./, '')
-                    : lnk.label}
+                  <span>
+                    {lnk.label.startsWith('http')
+                      ? new URL(lnk.href).hostname.replace(/^www\./, '')
+                      : lnk.label}
+                  </span>
                   <ArrowUpRight size={14} />
                 </a>
               ))}
             </div>
           )}
 
-          <div style={{ marginTop: 36 }}>
+          <div style={{ marginTop: 40 }}>
             <Link to="/news" className="btn-secondary">
               <ArrowLeft size={15} />
-              All news
+              <span>All news</span>
             </Link>
           </div>
         </div>
       </article>
 
-      <section className="band band-paper">
+      <section className="band surface-mist">
         <div className="container">
           <div className="section-head-flex">
-            <h2>More updates</h2>
+            <div>
+              <span className="eyebrow">Continue reading</span>
+              <h2>More updates</h2>
+            </div>
             <Link to="/news" className="text-link">
-              All {NEWS_ITEMS.length} updates
+              <span>All {NEWS_ITEMS.length} updates</span>
+              <ArrowUpRight size={14} />
             </Link>
           </div>
+
           <div className="news-featured-grid">
             {moreNews.map((item) => (
               <Link
@@ -109,7 +119,9 @@ export const NewsDetailPage: React.FC = () => {
                 to={`/news/${item.slug}`}
                 className="news-featured-card"
               >
-                <div className="news-thumb">
+                <div
+                  className={`news-thumb ${item.imageFit === 'contain' ? 'is-contain' : ''}`}
+                >
                   <img src={item.image} alt={item.imageAlt} loading="lazy" />
                 </div>
                 <div className="news-meta-line">
@@ -125,7 +137,7 @@ export const NewsDetailPage: React.FC = () => {
                 <h3 className="news-card-title">{item.title}</h3>
                 {item.summary && <p className="news-card-summary">{item.summary}</p>}
                 <span className="news-read-more">
-                  Read article
+                  <span>Read article</span>
                   <ArrowUpRight size={14} />
                 </span>
               </Link>
@@ -133,8 +145,6 @@ export const NewsDetailPage: React.FC = () => {
           </div>
         </div>
       </section>
-
-      <CtaBanner variant="white" />
     </>
   );
 };

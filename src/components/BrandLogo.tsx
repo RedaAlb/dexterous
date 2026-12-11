@@ -13,7 +13,7 @@ export const DexterousBrandLogo: React.FC<{ dark?: boolean; compact?: boolean }>
     height={compact ? 37 : 44}
     viewBox="0 0 160 44"
     fill="none"
-    style={{ color: dark ? '#FFFFFF' : '#0F1A2E', display: 'block' }}
+    style={{ color: dark ? '#FFFFFF' : '#0A1324', display: 'block' }}
     role="img"
     aria-label="Dexterous Endoscopes"
   >
@@ -31,4 +31,29 @@ export const DexterousMark: React.FC<{ size?: number }> = ({ size = 24 }) => (
   >
     <path d="M12.21 5.6505C14.5464 7.57338 15.9934 10.3691 16.5283 13.9671L20.0525 10.1247C20.7859 9.32564 22.0295 9.27806 22.8204 10.0197L16.8515 16.5266C17.3142 19.0959 18.4627 21.0959 20.2773 22.4807C23.0829 24.6201 26.9254 24.8941 29.3569 24.8105C31.0271 22.2838 32 19.2551 32 16C32 7.16321 24.8368 -3.05176e-05 16 -3.05176e-05C12.4627 -3.05176e-05 9.1928 1.14845 6.54473 3.09267C8.27894 3.41752 10.3626 4.12958 12.21 5.6505Z" fill="currentColor" /><path d="M19.2896 23.7916C17.4241 22.3707 16.1559 20.4298 15.4996 18.0032L11.9623 21.8605C11.2272 22.6611 9.98194 22.7153 9.18129 21.9803L15.0648 15.5652C15.0582 15.4979 15.0484 15.4306 15.0435 15.3617C14.7203 11.616 13.4208 8.77929 11.1813 6.92859C9.07136 5.18454 6.53158 4.66608 4.84987 4.52827C1.8589 7.43556 0 11.4995 0 16C0 24.8367 7.16324 31.9999 16 31.9999C20.8318 31.9999 25.1649 29.8572 28.0984 26.4708C25.4799 26.415 22.0213 25.872 19.2896 23.7916Z" fill="currentColor" />
   </svg>
+);
+
+/**
+ * Quiet hairline curve echoing the organic S-curve inside the Dexterous wordmark
+ * (coral soft side transitioning into cobalt rigid precision).
+ */
+export const BrandCurveRule: React.FC<{ dark?: boolean }> = ({ dark = false }) => (
+  <div className="brand-curve-rule" aria-hidden="true">
+    <svg viewBox="0 0 1200 20" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id={dark ? 'dexRuleDark' : 'dexRuleLight'} x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={dark ? 'rgba(255,255,255,0)' : 'rgba(10,19,36,0)'} />
+          <stop offset="28%" stopColor="#E04E3E" stopOpacity={dark ? '0.32' : '0.24'} />
+          <stop offset="50%" stopColor={dark ? 'rgba(255,255,255,0.22)' : 'rgba(10,19,36,0.14)'} />
+          <stop offset="72%" stopColor="#1E54C8" stopOpacity={dark ? '0.36' : '0.26'} />
+          <stop offset="100%" stopColor={dark ? 'rgba(255,255,255,0)' : 'rgba(10,19,36,0)'} />
+        </linearGradient>
+      </defs>
+      <path
+        d="M 0 10 C 320 10, 440 2, 600 10 C 760 18, 880 10, 1200 10"
+        stroke={`url(#${dark ? 'dexRuleDark' : 'dexRuleLight'})`}
+        strokeWidth="1.25"
+      />
+    </svg>
+  </div>
 );

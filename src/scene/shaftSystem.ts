@@ -42,14 +42,99 @@ const TIP_SEGMENTS = 24;
 const AXIAL_SEGMENTS = BODY_SEGMENTS + TIP_SEGMENTS; // 80
 const RADIAL_SEGMENTS = 28;
 const SHAFT_RADIUS = 0.064;
-const TIP_START_T = BODY_SEGMENTS / AXIAL_SEGMENTS; // 0.70
 const TIP_LENGTH = 0.72;
+
+/**
+ * Generates a lightweight soft radial halo texture for additive freeze-wave luminescence
+ * without requiring expensive multi-pass post-processing bloom.
+ */
+function createRadialHaloTexture(): THREE.CanvasTexture {
+  const size = 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+  grad.addColorStop(0.28, 'rgba(130, 212, 255, 0.62)');
+  grad.addColorStop(0.62, 'rgba(42, 132, 255, 0.22)');
+  grad.addColorStop(1.0, 'rgba(30, 84, 200, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Zero-allocation centripetal Catmull-Rom spline evaluator (alpha = 0.5).
+ * Evaluates point on segment [p1, p2] with neighbors p0, p3 at local u in [0, 1].
+ */
+function evalCentripetalSegment(
+  p0: THREE.Vector3,
+  p1: THREE.Vector3,
+  p2: THREE.Vector3,
+  p3: THREE.Vector3,
+  u: number,
+  out: THREE.Vector3
+) {
+  let d01 = Math.sqrt(Math.max(1e-8, p0.distanceTo(p1)));
+  let d12 = Math.sqrt(Math.max(1e-8, p1.distanceTo(p2)));
+  let d23 = Math.sqrt(Math.max(1e-8, p2.distanceTo(p3)));
+  if (d01 < 1e-4) d01 = 1e-4;
+  if (d12 < 1e-4) d12 = 1e-4;
+  if (d23 < 1e-4) d23 = 1e-4;
+
+  const t0 = 0;
+  const t1 = d01;
+  const t2 = t1 + d12;
+  const t3 = t2 + d23;
+  const t = t1 + u * (t2 - t1);
+
+  const w01a = (t1 - t) / (t1 - t0);
+  const w01b = (t - t0) / (t1 - t0);
+  const a1x = w01a * p0.x + w01b * p1.x;
+  const a1y = w01a * p0.y + w01b * p1.y;
+  const a1z = w01a * p0.z + w01b * p1.z;
+
+  const w12a = (t2 - t) / (t2 - t1);
+  const w12b = (t - t1) / (t2 - t1);
+  const a2x = w12a * p1.x + w12b * p2.x;
+  const a2y = w12a * p1.y + w12b * p2.y;
+  const a2z = w12a * p1.z + w12b * p2.z;
+
+  const w23a = (t3 - t) / (t3 - t2);
+  const w23b = (t - t2) / (t3 - t2);
+  const a3x = w23a * p2.x + w23b * p3.x;
+  const a3y = w23a * p2.y + w23b * p3.y;
+  const a3z = w23a * p2.z + w23b * p3.z;
+
+  const b1a = (t2 - t) / (t2 - t0);
+  const b1b = (t - t0) / (t2 - t0);
+  const b1x = b1a * a1x + b1b * a2x;
+  const b1y = b1a * a1y + b1b * a2y;
+  const b1z = b1a * a1z + b1b * a2z;
+
+  const b2a = (t3 - t) / (t3 - t1);
+  const b2b = (t - t1) / (t3 - t1);
+  const b2x = b2a * a2x + b2b * a3x;
+  const b2y = b2a * a2y + b2b * a3y;
+  const b2z = b2a * a2z + b2b * a3z;
+
+  out.set(
+    w12a * b1x + w12b * b2x,
+    w12a * b1y + w12b * b2y,
+    w12a * b1z + w12b * b2z
+  );
+}
 
 export function createShaftSystem(): ShaftSystemAPI {
   const group = new THREE.Group();
   group.name = 'ConceptualShaftSystem';
 
   const { bumpMap: shaftBump, roughnessMap: shaftRough } = createShaftSurfaceMaps();
+  const haloTex = createRadialHaloTexture();
 
   // =========================================================================
   // 1. TWO-ZONE CONCEPTUAL VARIABLE-STIFFNESS SHAFT (Body 0..0.70 | Tip 0.70..1.0)
@@ -93,11 +178,11 @@ export function createShaftSystem(): ShaftSystemAPI {
     uIsUnlocking: { value: 0.0 },
     uTipHighlight: { value: 0.0 },
     uTime: { value: 0.0 },
-    uSoftColor: { value: new THREE.Color('#ef5b4a') }, // Clean vivid Swiss coral (flexible)
-    uSoftTipColor: { value: new THREE.Color('#ff7a66') }, // Slightly brighter tip accent
-    uRigidColor: { value: new THREE.Color('#19315e') }, // Authoritative cold surgical navy-steel
-    uRigidTipColor: { value: new THREE.Color('#24437a') },
-    uLockPulseColor: { value: new THREE.Color('#47b8ff') }, // Luminous electric freeze wave
+    uSoftColor: { value: new THREE.Color('#e04e3e') }, // Living Coral (flexible)
+    uSoftTipColor: { value: new THREE.Color('#f46b5c') }, // Brighter distal tip coral
+    uRigidColor: { value: new THREE.Color('#142d5e') }, // Deep surgical precision cobalt-navy
+    uRigidTipColor: { value: new THREE.Color('#1e54c8') }, // Precision Cobalt tip highlight
+    uLockPulseColor: { value: new THREE.Color('#4fc6ff') }, // Crisp luminous freeze wave
     uUnlockPulseColor: { value: new THREE.Color('#ff846e') },
   };
 
@@ -106,10 +191,10 @@ export function createShaftSystem(): ShaftSystemAPI {
     metalness: 0.12,
     roughness: 0.44,
     bumpMap: shaftBump,
-    bumpScale: 0.0045,
+    bumpScale: 0.0042,
     roughnessMap: shaftRough,
-    clearcoat: 0.30,
-    clearcoatRoughness: 0.26,
+    clearcoat: 0.32,
+    clearcoatRoughness: 0.24,
     side: THREE.FrontSide,
   });
 
@@ -138,8 +223,8 @@ export function createShaftSystem(): ShaftSystemAPI {
 
         // Crisp radial cinch right as freeze wave passes
         float distToWave = abs(vShaftT - uLockWave);
-        vWavePulse = exp(-pow(distToWave / 0.075, 2.0)) * waveActive;
-        float cinch = -0.006 * vWavePulse * (1.0 - uIsUnlocking * 0.55);
+        vWavePulse = exp(-pow(distToWave / 0.072, 2.0)) * waveActive;
+        float cinch = -0.0062 * vWavePulse * (1.0 - uIsUnlocking * 0.55);
 
         // Subtle tactile articulation grooves along the distal bendable tip segment (t > 0.72)
         float tipMask = smoothstep(0.715, 0.735, vShaftT) * (1.0 - smoothstep(0.95, 0.98, vShaftT));
@@ -183,47 +268,44 @@ export function createShaftSystem(): ShaftSystemAPI {
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        // Supple matte elastomer when soft -> taut crisp metallic sheen when rigid
-        roughnessFactor = mix(0.56, 0.22, vLocalRigid);`
+        roughnessFactor = mix(0.54, 0.20, vLocalRigid);`
       )
       .replace(
         '#include <metalnessmap_fragment>',
         `#include <metalnessmap_fragment>
-        metalnessFactor = mix(0.04, 0.44, vLocalRigid);`
+        metalnessFactor = mix(0.04, 0.48, vLocalRigid);`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         vec3 pulseTint = mix(uLockPulseColor, uUnlockPulseColor, uIsUnlocking);
-        float fresnel = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.4);
+        float fresnel = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.3);
         float isTipEmissive = smoothstep(0.695, 0.715, vShaftT);
 
         // Unmistakable freeze wave pulse racing down shaft
-        totalEmissiveRadiance += pulseTint * vWavePulse * 3.0;
-        // Subtle icy structural sheen on rigid rim
-        totalEmissiveRadiance += vec3(0.20, 0.48, 0.95) * fresnel * vLocalRigid * 0.28;
-        // Subtle warm highlight on bendable tip during Step 2 (Knob bends tip)
-        totalEmissiveRadiance += vec3(0.95, 0.36, 0.25) * fresnel * isTipEmissive * uTipHighlight * 0.65;`
+        totalEmissiveRadiance += pulseTint * vWavePulse * 2.4;
+        // Crisp glacier-cobalt rim glow on rigid state (reads cleanly on light & obsidian backgrounds)
+        totalEmissiveRadiance += vec3(0.24, 0.56, 1.0) * fresnel * vLocalRigid * 0.36;
+        // Subtle warm coral rim on bendable tip during Step 2 (Knob bends tip)
+        totalEmissiveRadiance += vec3(0.95, 0.38, 0.28) * fresnel * isTipEmissive * uTipHighlight * 0.62;`
       );
   };
 
   const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
-  shaftMesh.castShadow = true;
-  shaftMesh.receiveShadow = true;
   group.add(shaftMesh);
 
   // =========================================================================
   // 1B. CLEAN SILVER BOUNDARY COLLAR AT t = 0.70 (Separates Body vs Bendable Tip)
   // =========================================================================
   const silverMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#cfd9e6'),
-    metalness: 0.76,
-    roughness: 0.22,
-    clearcoat: 0.24,
+    color: new THREE.Color('#d2dce8'),
+    metalness: 0.78,
+    roughness: 0.21,
+    clearcoat: 0.26,
   });
 
   const slateDarkMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#1b2d4d'),
+    color: new THREE.Color('#192a48'),
     metalness: 0.45,
     roughness: 0.28,
     clearcoat: 0.22,
@@ -238,37 +320,49 @@ export function createShaftSystem(): ShaftSystemAPI {
   group.add(tipJointCollar);
 
   // =========================================================================
-  // 1C. TRAVELING FREEZE-WAVE HALO RING (Iconic Step 3 Stiffness Transition)
+  // 1C. TRAVELING FREEZE-WAVE HALO RING + LIGHTWEIGHT ADDITIVE GLOW SPRITE
   // =========================================================================
   const waveRingGroup = new THREE.Group();
   waveRingGroup.visible = false;
   group.add(waveRingGroup);
 
   const waveCoreMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#4fc2ff').multiplyScalar(2.2),
+    color: new THREE.Color('#66d2ff'),
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.92,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const waveCoreRing = new THREE.Mesh(
-    new THREE.TorusGeometry(SHAFT_RADIUS * 1.48, 0.010, 14, 40),
+    new THREE.TorusGeometry(SHAFT_RADIUS * 1.48, 0.011, 14, 40),
     waveCoreMat
   );
   waveRingGroup.add(waveCoreRing);
 
   const waveOuterMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#2f8dff').multiplyScalar(1.4),
+    color: new THREE.Color('#2f8dff'),
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.52,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const waveOuterRing = new THREE.Mesh(
-    new THREE.TorusGeometry(SHAFT_RADIUS * 2.2, 0.0055, 12, 40),
+    new THREE.TorusGeometry(SHAFT_RADIUS * 2.25, 0.006, 12, 40),
     waveOuterMat
   );
   waveRingGroup.add(waveOuterRing);
+
+  const waveHaloMat = new THREE.SpriteMaterial({
+    map: haloTex,
+    color: new THREE.Color('#5ecaff'),
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const waveHaloSprite = new THREE.Sprite(waveHaloMat);
+  waveHaloSprite.scale.set(0.42, 0.42, 1);
+  waveRingGroup.add(waveHaloSprite);
 
   // =========================================================================
   // 2. MINIMAL DISTAL TIP CAP + SINGLE TREATMENT TOOL (MICRO-GRASPER) + TARGET
@@ -287,30 +381,25 @@ export function createShaftSystem(): ShaftSystemAPI {
     new THREE.Vector2(0.026, 0.095),
     new THREE.Vector2(0.0, 0.095),
   ];
-  const tipCapGeo = new THREE.LatheGeometry(tipProfile, 40);
+  const tipCapGeo = new THREE.LatheGeometry(tipProfile, 36);
   tipCapGeo.rotateX(Math.PI / 2);
   const tipCapMesh = new THREE.Mesh(tipCapGeo, silverMat);
-  tipCapMesh.castShadow = true;
   tipGroup.add(tipCapMesh);
 
-  // Clean recessed circular exit port
   const tipPortHole = new THREE.Mesh(
-    new THREE.CircleGeometry(0.026, 24),
+    new THREE.CircleGeometry(0.026, 20),
     new THREE.MeshBasicMaterial({ color: '#0d1628' })
   );
   tipPortHole.position.z = 0.097;
   tipGroup.add(tipPortHole);
 
-  // --- Single Treatment Tool: Clean Sculpted Two-Jaw Micro-Grasper ---
-  // Note: Because tipGroup local +X is tipB (in the XY viewing plane!) and local +Y is tipN
-  // (toward camera +Z), pivoting jaws around local Y swings them WIDE LEFT/RIGHT across the screen!
   const grasperGroup = new THREE.Group();
   grasperGroup.position.set(0, 0, 0.08);
   grasperGroup.visible = false;
   tipGroup.add(grasperGroup);
 
   const grasperStem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.015, 0.015, 0.24, 18),
+    new THREE.CylinderGeometry(0.015, 0.015, 0.24, 16),
     slateDarkMat
   );
   grasperStem.rotation.x = Math.PI / 2;
@@ -318,7 +407,7 @@ export function createShaftSystem(): ShaftSystemAPI {
   grasperGroup.add(grasperStem);
 
   const grasperClevis = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.021, 0.017, 0.052, 20),
+    new THREE.CylinderGeometry(0.021, 0.017, 0.052, 18),
     slateDarkMat
   );
   grasperClevis.rotation.x = Math.PI / 2;
@@ -326,26 +415,22 @@ export function createShaftSystem(): ShaftSystemAPI {
   grasperGroup.add(grasperClevis);
 
   const pivotPin = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0065, 0.0065, 0.044, 14),
+    new THREE.CylinderGeometry(0.0065, 0.0065, 0.044, 12),
     silverMat
   );
   pivotPin.position.z = 0.178;
   grasperGroup.add(pivotPin);
 
-  // Clean, iconic, high-contrast surgical grasper jaw (readable on light studio backdrop!)
   const buildCleanJawGeo = (side: number) => {
     const s = new THREE.Shape();
-    // Shape built in (z_forward -> X, lateral_open -> Y), then mapped cleanly to (X=lateral, Z=forward)
     s.moveTo(0, 0.002 * side);
     s.lineTo(0.032, 0.004 * side);
-    // Clean subtle inner grip contour (3 soft atraumatic serrations)
     for (let k = 0; k < 3; k++) {
       const z0 = 0.036 + k * 0.028;
       s.lineTo(z0 + 0.008, 0.002 * side);
       s.lineTo(z0 + 0.016, 0.011 * side);
       s.lineTo(z0 + 0.026, 0.003 * side);
     }
-    // Rounded surgical tip curving slightly inward to cup the target sphere
     s.quadraticCurveTo(0.145, 0.005 * side, 0.148, 0.026 * side);
     s.quadraticCurveTo(0.105, 0.040 * side, 0.035, 0.028 * side);
     s.lineTo(0, 0.018 * side);
@@ -359,27 +444,24 @@ export function createShaftSystem(): ShaftSystemAPI {
       bevelSegments: 3,
     });
     g.translate(0, 0, -0.012);
-    // Map: shape X (forward) -> +Z, shape Y (lateral) -> +X, extrude Z -> +Y (camera normal)
-    g.rotateY(-Math.PI / 2); // shape X -> +Z, shape Y -> +Y, shape Z -> -X
-    g.rotateZ(-Math.PI / 2); // now shape Y -> +X (screen plane!), shape Z -> +Y
+    g.rotateY(-Math.PI / 2);
+    g.rotateZ(-Math.PI / 2);
     return g;
   };
 
   const rightJawPivot = new THREE.Group();
   rightJawPivot.position.set(0.003, 0, 0.178);
   const rightJawMesh = new THREE.Mesh(buildCleanJawGeo(1), slateDarkMat);
-  rightJawMesh.castShadow = true;
   rightJawPivot.add(rightJawMesh);
   grasperGroup.add(rightJawPivot);
 
   const leftJawPivot = new THREE.Group();
   leftJawPivot.position.set(-0.003, 0, 0.178);
   const leftJawMesh = new THREE.Mesh(buildCleanJawGeo(-1), slateDarkMat);
-  leftJawMesh.castShadow = true;
   leftJawPivot.add(leftJawMesh);
   grasperGroup.add(leftJawPivot);
 
-  // --- Minimal Translucent Target Tissue Node (Positioned cleanly at grasper reach) ---
+  // Translucent Target Tissue Node
   const targetGroup = new THREE.Group();
   targetGroup.position.set(0, 0, 0.39);
   targetGroup.visible = false;
@@ -387,21 +469,19 @@ export function createShaftSystem(): ShaftSystemAPI {
 
   const targetOuterMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#f2746b'),
-    emissive: new THREE.Color('#e04d42'),
-    emissiveIntensity: 0.14,
+    emissive: new THREE.Color('#e04e3e'),
+    emissiveIntensity: 0.16,
     roughness: 0.28,
     metalness: 0.0,
-    transmission: 0.0,
     transparent: true,
     opacity: 0.0,
     clearcoat: 0.55,
     clearcoatRoughness: 0.22,
   });
   const targetSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.095, 36, 28),
+    new THREE.SphereGeometry(0.095, 32, 24),
     targetOuterMat
   );
-  targetSphere.castShadow = true;
   targetGroup.add(targetSphere);
 
   const targetCoreMat = new THREE.MeshBasicMaterial({
@@ -411,42 +491,39 @@ export function createShaftSystem(): ShaftSystemAPI {
     depthWrite: false,
   });
   const targetCore = new THREE.Mesh(
-    new THREE.SphereGeometry(0.048, 24, 18),
+    new THREE.SphereGeometry(0.048, 20, 16),
     targetCoreMat
   );
   targetGroup.add(targetCore);
 
-  // Subtle dashed/clean target reticle ring around the tissue node
   const targetRingMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#dc4c3e'),
+    color: new THREE.Color('#e04e3e'),
     transparent: true,
     opacity: 0.0,
     depthWrite: false,
   });
   const targetRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.145, 0.0045, 10, 48),
+    new THREE.TorusGeometry(0.145, 0.0045, 10, 44),
     targetRingMat
   );
-  targetRing.rotation.x = Math.PI / 2; // Lies in XZ (the XY screen viewing plane!)
+  targetRing.rotation.x = Math.PI / 2;
   targetGroup.add(targetRing);
 
   // =========================================================================
   // 3. ULTRA-CLEAN MINIMAL 3D VISUAL CUES (1 active per step)
   // =========================================================================
-
-  // --- Cue A (Step 1 & Soft Sandbox): Soft Flexible Ring on Mid-Shaft ---
   const flexCueGroup = new THREE.Group();
   flexCueGroup.visible = false;
   group.add(flexCueGroup);
 
   const flexRingMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#ef5b4a'),
+    color: new THREE.Color('#e04e3e'),
     transparent: true,
     opacity: 0,
     depthWrite: false,
   });
   const flexRing = new THREE.Mesh(
-    new THREE.TorusGeometry(SHAFT_RADIUS * 1.95, 0.0065, 12, 40),
+    new THREE.TorusGeometry(SHAFT_RADIUS * 1.95, 0.0065, 12, 36),
     flexRingMat
   );
   flexCueGroup.add(flexRing);
@@ -458,69 +535,65 @@ export function createShaftSystem(): ShaftSystemAPI {
     depthWrite: false,
   });
   const flexHalo = new THREE.Mesh(
-    new THREE.TorusGeometry(SHAFT_RADIUS * 2.75, 0.0038, 10, 40),
+    new THREE.TorusGeometry(SHAFT_RADIUS * 2.75, 0.0038, 10, 36),
     flexHaloMat
   );
   flexCueGroup.add(flexHalo);
 
-  // --- Cue B (Step 2): Clean Curved Bend-Path Arc at the Bendable Tip ---
   const tipArcGroup = new THREE.Group();
   tipArcGroup.visible = false;
   group.add(tipArcGroup);
 
   const tipArcMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#dc4c3e'),
+    color: new THREE.Color('#e04e3e'),
     transparent: true,
     opacity: 0,
     depthWrite: false,
   });
 
-  // Clean subtle arc spanning ±70° around the distal tip reach radius (drawn in tip-bend plane)
   const arcSegments = 9;
   const arcR = TIP_LENGTH * 0.88;
+  const arcDotGeo = new THREE.SphereGeometry(0.015, 10, 10);
   for (let k = 0; k < arcSegments; k++) {
     const frac = k / (arcSegments - 1);
     const angle = THREE.MathUtils.lerp(-1.12, 1.12, frac);
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), tipArcMat);
-    // In tipJointCollar basis: +Z is forward tangent, +X is rightVec (screen plane lateral)
+    const dot = new THREE.Mesh(arcDotGeo, tipArcMat);
     dot.position.set(Math.sin(angle) * arcR, 0, Math.cos(angle) * arcR);
     tipArcGroup.add(dot);
   }
 
-  // --- Cue C (Step 3): Rigid Lock Shield Ring + Subtle Resistance Force Nudge ---
   const rigidProofGroup = new THREE.Group();
   rigidProofGroup.visible = false;
   tipGroup.add(rigidProofGroup);
 
   const shieldMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#2f75ff'),
+    color: new THREE.Color('#1e54c8'),
     transparent: true,
     opacity: 0,
     depthWrite: false,
   });
   const shieldRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.118, 0.0055, 12, 48),
+    new THREE.TorusGeometry(0.118, 0.0055, 12, 44),
     shieldMat
   );
   shieldRing.position.z = 0.055;
   rigidProofGroup.add(shieldRing);
 
-  // Four crisp precision lock ticks around shield ring
+  const tickGeo = new THREE.BoxGeometry(0.026, 0.006, 0.006);
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 2;
-    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.006, 0.006), shieldMat);
+    const tick = new THREE.Mesh(tickGeo, shieldMat);
     tick.position.set(Math.cos(a) * 0.145, Math.sin(a) * 0.145, 0.055);
     tick.rotation.z = a;
     rigidProofGroup.add(tick);
   }
 
-  // Subtle side-force arrow that nudges against the locked tip and bounces off (proving zero flex!)
   const nudgeArrowGroup = new THREE.Group();
   nudgeArrowGroup.position.set(0.24, 0, 0.04);
   rigidProofGroup.add(nudgeArrowGroup);
 
   const nudgeMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#2f75ff'),
+    color: new THREE.Color('#1e54c8'),
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -532,12 +605,12 @@ export function createShaftSystem(): ShaftSystemAPI {
   nudgeShaft.rotation.z = Math.PI / 2;
   nudgeShaft.position.x = 0.075;
   const nudgeHead = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.055, 12), nudgeMat);
-  nudgeHead.rotation.z = Math.PI / 2; // points toward -X (into the locked tip!)
+  nudgeHead.rotation.z = Math.PI / 2;
   nudgeHead.position.x = 0.0;
   nudgeArrowGroup.add(nudgeShaft, nudgeHead);
 
   // =========================================================================
-  // 4. PARALLEL-TRANSPORT (BISHOP FRAME) TUBE BUILDER
+  // 4. ZERO-ALLOCATION PARALLEL-TRANSPORT (BISHOP FRAME) TUBE BUILDER
   // =========================================================================
   const sampledPoints: THREE.Vector3[] = Array.from(
     { length: AXIAL_SEGMENTS + 1 },
@@ -556,6 +629,15 @@ export function createShaftSystem(): ShaftSystemAPI {
     () => new THREE.Vector3()
   );
 
+  // Pre-computed radial trig lookup table (eliminates sin/cos in inner vertex loop!)
+  const cosTable = new Float32Array(RADIAL_SEGMENTS + 1);
+  const sinTable = new Float32Array(RADIAL_SEGMENTS + 1);
+  for (let j = 0; j <= RADIAL_SEGMENTS; j++) {
+    const theta = (j / RADIAL_SEGMENTS) * Math.PI * 2;
+    cosTable[j] = Math.cos(theta);
+    sinTable[j] = Math.sin(theta);
+  }
+
   const tipWorldPosition = new THREE.Vector3();
   const tipWorldTangent = new THREE.Vector3(0, -1, 0);
   const tipWorldNormal = new THREE.Vector3(0, 0, 1);
@@ -564,10 +646,17 @@ export function createShaftSystem(): ShaftSystemAPI {
   const jointWorldPosition = new THREE.Vector3();
   const targetWorldPosition = new THREE.Vector3();
 
+  // Pre-allocated scratch objects (ZERO per-frame GC allocations)
   const tmpVecA = new THREE.Vector3();
   const tmpAxis = new THREE.Vector3();
   const tmpQuat = new THREE.Quaternion();
   const basisMat = new THREE.Matrix4();
+  const tmpRotMat = new THREE.Matrix3();
+  const tmpWavePos = new THREE.Vector3();
+  const tmpCurN = new THREE.Vector3();
+  const tmpCurB = new THREE.Vector3();
+  const tmpGhostStart = new THREE.Vector3();
+  const tmpGhostEnd = new THREE.Vector3();
   const zAxis = new THREE.Vector3(0, 0, 1);
   const bendNormal = new THREE.Vector3();
 
@@ -583,9 +672,9 @@ export function createShaftSystem(): ShaftSystemAPI {
     outN: THREE.Vector3[],
     outB: THREE.Vector3[]
   ) {
-    const curN = initN.clone();
-    curN.addScaledVector(tans[0], -curN.dot(tans[0])).normalize();
-    const curB = new THREE.Vector3().crossVectors(tans[0], curN).normalize();
+    tmpCurN.copy(initN);
+    tmpCurN.addScaledVector(tans[0], -tmpCurN.dot(tans[0])).normalize();
+    tmpCurB.crossVectors(tans[0], tmpCurN).normalize();
 
     for (let i = 0; i <= axialSegs; i++) {
       if (i > 0) {
@@ -596,28 +685,38 @@ export function createShaftSystem(): ShaftSystemAPI {
           const angle = Math.atan2(sinA, cosA);
           tmpAxis.divideScalar(sinA);
           tmpQuat.setFromAxisAngle(tmpAxis, angle);
-          curN.applyQuaternion(tmpQuat).normalize();
-          curB.crossVectors(tans[i], curN).normalize();
+          tmpCurN.applyQuaternion(tmpQuat).normalize();
+          tmpCurB.crossVectors(tans[i], tmpCurN).normalize();
         }
       }
 
-      outN[i].copy(curN);
-      outB[i].copy(curB);
+      outN[i].copy(tmpCurN);
+      outB[i].copy(tmpCurB);
 
       const p = pts[i];
+      const px = p.x;
+      const py = p.y;
+      const pz = p.z;
+      const cnx = tmpCurN.x;
+      const cny = tmpCurN.y;
+      const cnz = tmpCurN.z;
+      const cbx = tmpCurB.x;
+      const cby = tmpCurB.y;
+      const cbz = tmpCurB.z;
+
+      const rowBase = i * (radialSegs + 1);
       for (let j = 0; j <= radialSegs; j++) {
-        const theta = (j / radialSegs) * Math.PI * 2;
-        const cosT = Math.cos(theta);
-        const sinT = Math.sin(theta);
+        const cosT = cosTable[j];
+        const sinT = sinTable[j];
 
-        const nx = curN.x * cosT + curB.x * sinT;
-        const ny = curN.y * cosT + curB.y * sinT;
-        const nz = curN.z * cosT + curB.z * sinT;
+        const nx = cnx * cosT + cbx * sinT;
+        const ny = cny * cosT + cby * sinT;
+        const nz = cnz * cosT + cbz * sinT;
 
-        const idx = (i * (radialSegs + 1) + j) * 3;
-        posArr[idx] = p.x + nx * radius;
-        posArr[idx + 1] = p.y + ny * radius;
-        posArr[idx + 2] = p.z + nz * radius;
+        const idx = (rowBase + j) * 3;
+        posArr[idx] = px + nx * radius;
+        posArr[idx + 1] = py + ny * radius;
+        posArr[idx + 2] = pz + nz * radius;
 
         normArr[idx] = nx;
         normArr[idx + 1] = ny;
@@ -638,19 +737,30 @@ export function createShaftSystem(): ShaftSystemAPI {
     targetWorldPosition,
 
     updateShaftGeometry(bodyControlPointsLocal, tipBendAngle) {
-      // 1. Sample smooth main flexible body (i = 0 .. BODY_SEGMENTS)
-      const bodyCurve = new THREE.CatmullRomCurve3(
-        bodyControlPointsLocal,
-        false,
-        'centripetal',
-        0.5
-      );
+      // 1. Sample smooth main flexible body in-place (zero allocations!)
+      const nPts = bodyControlPointsLocal.length;
+      const segCount = nPts - 1;
+      tmpGhostStart
+        .copy(bodyControlPointsLocal[0])
+        .multiplyScalar(2)
+        .sub(bodyControlPointsLocal[1]);
+      tmpGhostEnd
+        .copy(bodyControlPointsLocal[nPts - 1])
+        .multiplyScalar(2)
+        .sub(bodyControlPointsLocal[nPts - 2]);
+
       for (let i = 0; i <= BODY_SEGMENTS; i++) {
-        bodyCurve.getPoint(i / BODY_SEGMENTS, sampledPoints[i]);
+        const tGlobal = (i / BODY_SEGMENTS) * segCount;
+        const seg = Math.min(segCount - 1, Math.floor(tGlobal));
+        const localU = tGlobal - seg;
+        const p0 = seg === 0 ? tmpGhostStart : bodyControlPointsLocal[seg - 1];
+        const p1 = bodyControlPointsLocal[seg];
+        const p2 = bodyControlPointsLocal[seg + 1];
+        const p3 = seg + 2 >= nPts ? tmpGhostEnd : bodyControlPointsLocal[seg + 2];
+        evalCentripetalSegment(p0, p1, p2, p3, localU, sampledPoints[i]);
       }
 
-      // 2. Construct decoupled constant-curvature bendable distal tip (i = BODY_SEGMENTS+1 .. AXIAL_SEGMENTS)
-      // Always bends cleanly in the XY screen plane so every degree of knob steering is 100% readable!
+      // 2. Construct decoupled constant-curvature bendable distal tip
       const pJoint = sampledPoints[BODY_SEGMENTS];
       const tJoint = tmpVecA
         .subVectors(sampledPoints[BODY_SEGMENTS], sampledPoints[BODY_SEGMENTS - 1])
@@ -709,8 +819,7 @@ export function createShaftSystem(): ShaftSystemAPI {
       (shaftGeo.attributes.normal as THREE.BufferAttribute).needsUpdate = true;
       shaftGeo.computeBoundingSphere();
 
-      // 5. Place silver joint collar & tip-arc guide at exact joint boundary (BODY_SEGMENTS)
-      // Right-handed basis: (+X = -B = N×T in XY screen plane, +Y = N toward camera, +Z = T forward)
+      // 5. Place silver joint collar & tip-arc guide at exact joint boundary
       const rightVec = tmpVecA;
       rightVec.copy(frameB[BODY_SEGMENTS]).negate();
       tipJointCollar.position.copy(sampledPoints[BODY_SEGMENTS]);
@@ -739,25 +848,30 @@ export function createShaftSystem(): ShaftSystemAPI {
       basisMat.makeBasis(rightVec, tipN, tipT);
       tipGroup.quaternion.setFromRotationMatrix(basisMat);
 
-      // 8. Place traveling freeze-wave ring if active
+      // 8. Place traveling freeze-wave ring + halo sprite if active
       const lw = shaftUniforms.uLockWave.value;
       if (lw >= 0.0 && lw <= 1.0) {
         const fi = lw * AXIAL_SEGMENTS;
         const idx0 = Math.min(AXIAL_SEGMENTS - 1, Math.floor(fi));
         const frac = fi - idx0;
-        const wp = new THREE.Vector3().copy(sampledPoints[idx0]).lerp(sampledPoints[idx0 + 1], frac);
+        tmpWavePos.copy(sampledPoints[idx0]).lerp(sampledPoints[idx0 + 1], frac);
         rightVec.copy(frameB[idx0]).negate();
-        waveRingGroup.position.copy(wp);
+        waveRingGroup.position.copy(tmpWavePos);
         basisMat.makeBasis(rightVec, frameN[idx0], tangents[idx0]);
         waveRingGroup.quaternion.setFromRotationMatrix(basisMat);
         waveRingGroup.visible = true;
 
         const isUnl = shaftUniforms.uIsUnlocking.value > 0.5;
-        waveCoreMat.color.set(isUnl ? '#ff8b73' : '#56c6ff').multiplyScalar(2.2);
-        waveOuterMat.color.set(isUnl ? '#ff5f47' : '#2f8dff').multiplyScalar(1.4);
+        waveCoreMat.color.set(isUnl ? '#ff8b73' : '#64d2ff');
+        waveOuterMat.color.set(isUnl ? '#e04e3e' : '#1e54c8');
+        waveHaloMat.color.set(isUnl ? '#ff7c68' : '#52c4ff');
         const edgeFade = Math.sin(lw * Math.PI);
-        waveCoreMat.opacity = 0.92 * Math.min(1, edgeFade * 2.5);
-        waveOuterMat.opacity = 0.52 * Math.min(1, edgeFade * 2.5);
+        const alpha = Math.min(1, edgeFade * 2.5);
+        waveCoreMat.opacity = 0.94 * alpha;
+        waveOuterMat.opacity = 0.54 * alpha;
+        waveHaloMat.opacity = 0.68 * alpha;
+        const haloScale = 0.36 + 0.14 * edgeFade;
+        waveHaloSprite.scale.set(haloScale, haloScale, 1);
       } else {
         waveRingGroup.visible = false;
       }
@@ -769,10 +883,10 @@ export function createShaftSystem(): ShaftSystemAPI {
       jointWorldPosition.copy(sampledPoints[BODY_SEGMENTS]).applyMatrix4(group.matrixWorld);
       targetGroup.getWorldPosition(targetWorldPosition);
 
-      const rotMat = new THREE.Matrix3().setFromMatrix4(group.matrixWorld);
-      tipWorldTangent.copy(tipT).applyMatrix3(rotMat).normalize();
-      tipWorldNormal.copy(tipN).applyMatrix3(rotMat).normalize();
-      tipWorldBinormal.copy(tipB).negate().applyMatrix3(rotMat).normalize();
+      tmpRotMat.setFromMatrix4(group.matrixWorld);
+      tipWorldTangent.copy(tipT).applyMatrix3(tmpRotMat).normalize();
+      tipWorldNormal.copy(tipN).applyMatrix3(tmpRotMat).normalize();
+      tipWorldBinormal.copy(tipB).negate().applyMatrix3(tmpRotMat).normalize();
     },
 
     setShaderState({ lockWave, rigidState, isUnlocking, tipHighlight, time }) {
@@ -792,7 +906,6 @@ export function createShaftSystem(): ShaftSystemAPI {
       if (tool === 'grasper' && ext > 0.01) {
         grasperGroup.visible = true;
         grasperGroup.position.z = THREE.MathUtils.lerp(-0.10, 0.11, ext);
-        // Wide, unmistakable surgical jaw spread in XY viewing plane!
         const angle = THREE.MathUtils.lerp(0.14, 0.66, open);
         rightJawPivot.rotation.y = angle;
         leftJawPivot.rotation.y = -angle;
@@ -803,17 +916,16 @@ export function createShaftSystem(): ShaftSystemAPI {
       targetGroup.visible = tVis > 0.01;
       if (targetGroup.visible) {
         const baseScale = THREE.MathUtils.lerp(0.55, 1.0, tVis);
-        // Subtle tactile pinch deformation along X (between jaws!) when grasped!
         targetSphere.scale.set(
           baseScale * (1 - pinch * 0.24),
           baseScale * (1 + pinch * 0.12),
           baseScale * (1 + pinch * 0.14)
         );
         targetCore.scale.copy(targetSphere.scale);
-        targetOuterMat.opacity = tVis * 0.86;
-        targetOuterMat.emissiveIntensity = 0.14 + pinch * 0.35;
-        targetCoreMat.opacity = tVis * (0.45 + pinch * 0.30);
-        targetRingMat.opacity = tVis * (0.36 + pinch * 0.35);
+        targetOuterMat.opacity = tVis * 0.88;
+        targetOuterMat.emissiveIntensity = 0.16 + pinch * 0.36;
+        targetCoreMat.opacity = tVis * (0.46 + pinch * 0.30);
+        targetRingMat.opacity = tVis * (0.38 + pinch * 0.35);
         targetRing.scale.setScalar(baseScale * (1.0 - pinch * 0.12));
       }
     },
@@ -822,8 +934,8 @@ export function createShaftSystem(): ShaftSystemAPI {
       const v = THREE.MathUtils.clamp(intensity, 0, 1);
       flexCueGroup.visible = v > 0.01;
       if (!flexCueGroup.visible) return;
-      const pulse = 0.5 + 0.5 * Math.sin(time * 3.6);
-      flexRingMat.opacity = v * (0.58 + 0.22 * pulse);
+      const pulse = 0.5 + 0.5 * Math.sin(time * 3.8);
+      flexRingMat.opacity = v * (0.60 + 0.22 * pulse);
       flexHaloMat.opacity = v * (0.28 * (1 - pulse));
       flexHalo.scale.setScalar(0.92 + 0.35 * pulse);
     },
@@ -832,17 +944,16 @@ export function createShaftSystem(): ShaftSystemAPI {
       const v = THREE.MathUtils.clamp(intensity, 0, 1);
       tipArcGroup.visible = v > 0.01;
       if (!tipArcGroup.visible) return;
-      tipArcMat.opacity = v * (0.42 + 0.14 * Math.sin(time * 4.2));
+      tipArcMat.opacity = v * (0.44 + 0.14 * Math.sin(time * 4.4));
     },
 
     setRigidProofCue(intensity, nudgePhase) {
       const v = THREE.MathUtils.clamp(intensity, 0, 1);
       rigidProofGroup.visible = v > 0.01;
       if (!rigidProofGroup.visible) return;
-      shieldMat.opacity = v * 0.72;
+      shieldMat.opacity = v * 0.74;
       shieldRing.scale.setScalar(0.88 + 0.12 * v);
 
-      // Force arrow nudges inward toward tip and rebounds cleanly while tip doesn't budge!
       const nudge = Math.sin(THREE.MathUtils.clamp(nudgePhase, 0, 1) * Math.PI);
       nudgeArrowGroup.visible = nudge > 0.02;
       nudgeArrowGroup.position.x = THREE.MathUtils.lerp(0.28, 0.145, nudge);
@@ -860,6 +971,7 @@ export function createShaftSystem(): ShaftSystemAPI {
     dispose() {
       shaftBump.dispose();
       shaftRough.dispose();
+      haloTex.dispose();
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();
@@ -868,6 +980,8 @@ export function createShaftSystem(): ShaftSystemAPI {
           } else {
             obj.material.dispose();
           }
+        } else if (obj instanceof THREE.Sprite) {
+          obj.material.dispose();
         }
       });
     },

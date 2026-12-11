@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight, Menu, X } from 'lucide-react';
-import { BRAND_CONTACT, HOME_COPY, PARTNERS } from '../data/siteContent';
-import { DexterousBrandLogo } from './BrandLogo';
+import { BRAND_CONTACT, PARTNERS } from '../data/siteContent';
+import { BrandCurveRule, DexterousBrandLogo } from './BrandLogo';
 
 const NAV_ITEMS = [
   { to: '/clinical-need', label: 'Clinical Need' },
@@ -43,15 +43,20 @@ export const PageBreadcrumb: React.FC<{
 );
 
 /**
- * Calm, institutional monochrome logo wall (replaces generic scrolling SaaS marquee).
+ * Borderless, optically balanced 2-row institutional partner showcase.
+ * Zero spreadsheet lines; calm slate resting state warming to natural color on hover.
  */
-export const PartnerStrip: React.FC<{ label?: string }> = ({
+export const PartnerStrip: React.FC<{ label?: string; surface?: 'white' | 'mist' }> = ({
   label = 'Supported by Swiss & European research and clinical partners',
+  surface = 'white',
 }) => (
-  <section className="partners-band" aria-label="Partners and institutional supporters">
+  <section
+    className={`partners-band surface-${surface}`}
+    aria-label="Partners and institutional supporters"
+  >
     <div className="container">
       <div className="partners-header">
-        <span className="mono-label">{label}</span>
+        <span className="eyebrow">{label}</span>
       </div>
       <div className="partners-logo-grid">
         {PARTNERS.map((p) => (
@@ -60,7 +65,7 @@ export const PartnerStrip: React.FC<{ label?: string }> = ({
             href={p.url}
             target="_blank"
             rel="noreferrer"
-            className="partner-logo-cell"
+            className="partner-logo-item"
             title={p.name}
           >
             <img src={p.logo} alt={p.name} loading="lazy" />
@@ -72,45 +77,45 @@ export const PartnerStrip: React.FC<{ label?: string }> = ({
 );
 
 /**
- * Restrained Swiss horizontal closing band (replaces repeated rounded gradient SaaS CTA box).
+ * Purposeful editorial chapter bridge used sparingly to guide readers to a specific next page
+ * (never stamped redundantly above the footer on every page).
  */
 export const CtaBanner: React.FC<{
-  heading?: string;
-  body?: string;
-  primaryLabel?: string;
-  primaryTo?: string;
+  eyebrow?: string;
+  heading: string;
+  body: string;
+  primaryLabel: string;
+  primaryTo: string;
   secondaryLabel?: string;
-  secondaryHref?: string;
-  variant?: 'paper' | 'white';
+  secondaryTo?: string;
+  surface?: 'white' | 'mist';
 }> = ({
-  heading = HOME_COPY.ctaHeading,
-  body = HOME_COPY.ctaBody,
-  primaryLabel = 'Contact us',
-  primaryTo = '/contact-us',
-  secondaryLabel = 'LinkedIn',
-  secondaryHref = BRAND_CONTACT.linkedin,
-  variant = 'paper',
+  eyebrow,
+  heading,
+  body,
+  primaryLabel,
+  primaryTo,
+  secondaryLabel,
+  secondaryTo,
+  surface = 'mist',
 }) => (
-  <section className={`closing-band ${variant === 'paper' ? 'is-paper' : ''}`}>
-    <div className="container closing-inner">
-      <div className="closing-copy">
+  <section className={`editorial-bridge surface-${surface}`}>
+    <div className="container bridge-inner">
+      <div className="bridge-copy">
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h2>{heading}</h2>
         <p>{body}</p>
       </div>
-      <div className="closing-actions">
+      <div className="bridge-actions">
         <Link to={primaryTo} className="btn-primary">
-          {primaryLabel}
+          <span>{primaryLabel}</span>
           <ArrowRight size={15} />
         </Link>
-        <a
-          href={secondaryHref}
-          target="_blank"
-          rel="noreferrer"
-          className="btn-secondary"
-        >
-          {secondaryLabel}
-          <ArrowUpRight size={15} />
-        </a>
+        {secondaryLabel && secondaryTo && (
+          <Link to={secondaryTo} className="btn-secondary">
+            <span>{secondaryLabel}</span>
+          </Link>
+        )}
       </div>
     </div>
   </section>
@@ -118,11 +123,21 @@ export const CtaBanner: React.FC<{
 
 export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
 
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
@@ -135,8 +150,8 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
     <div className="app-frame">
       <ScrollToTop />
 
-      {/* Clean Swiss Editorial Header */}
-      <header className="site-header">
+      {/* Airy Translucent Porcelain Header */}
+      <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container header-inner">
           <Link to="/" className="brand-link" aria-label="Dexterous Endoscopes Home">
             <DexterousBrandLogo compact />
@@ -171,7 +186,7 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
         </div>
       </header>
 
-      {/* Clean Full-Height Mobile Navigation Overlay */}
+      {/* Refined Full-Screen Mobile Navigation Drawer */}
       {mobileOpen && (
         <div className="mobile-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div className="mobile-overlay-body">
@@ -190,7 +205,7 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
 
             <div className="mobile-overlay-footer">
               <Link to="/contact-us" className="btn-primary mobile-full-btn">
-                Contact us
+                <span>Contact us</span>
                 <ArrowRight size={16} />
               </Link>
               <a
@@ -199,8 +214,11 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
                 rel="noreferrer"
                 className="btn-secondary mobile-full-btn"
               >
-                LinkedIn
+                <span>LinkedIn</span>
                 <ArrowUpRight size={15} />
+              </a>
+              <a href={BRAND_CONTACT.emailHref} className="mobile-overlay-email">
+                {BRAND_CONTACT.emailDisplay}
               </a>
             </div>
           </div>
@@ -209,53 +227,96 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
 
       <main className="site-main">{children}</main>
 
-      {/* Authoritative Deep-Navy Institutional Footer (no internal demo links) */}
+      {/* Cohesive Architectural Obsidian Footer (No floating white CTA pill, no tacked-on light bar) */}
       <footer className="site-footer">
-        <div className="container footer-top">
-          <div className="footer-brand">
-            <Link to="/" className="brand-link" aria-label="Dexterous Endoscopes Home">
-              <DexterousBrandLogo dark compact />
-            </Link>
-            <p className="footer-address">
-              Route de la Corniche 5A, 1066 Epalinges, Switzerland
-            </p>
-            <a href={BRAND_CONTACT.emailHref} className="footer-email">
-              {BRAND_CONTACT.emailDisplay}
-            </a>
+        <div className="container">
+          {/* Zone 1: Integrated quiet conversation row */}
+          <div className="footer-lead">
+            <div className="footer-lead-copy">
+              <span className="eyebrow eyebrow-light">Start a conversation</span>
+              <h2 className="footer-lead-heading">
+                Advancing minimally invasive surgery with{' '}
+                <span className="serif-accent">variable stiffness</span>.
+              </h2>
+            </div>
+
+            <div className="footer-lead-contact">
+              <a href={BRAND_CONTACT.emailHref} className="footer-direct-email">
+                {BRAND_CONTACT.emailDisplay}
+              </a>
+              <Link to="/contact-us" className="footer-inline-link">
+                <span>Get in touch</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
 
-          <nav className="footer-nav" aria-label="Footer navigation">
-            <Link to="/clinical-need">Clinical Need</Link>
-            <Link to="/technology">Technology</Link>
-            <Link to="/team">Team</Link>
-            <Link to="/news">News</Link>
-            <Link to="/careers">Careers</Link>
-          </nav>
+          <BrandCurveRule dark />
 
-          <div className="footer-actions">
-            <Link to="/contact-us" className="btn-footer-white">
-              Contact us
-              <ArrowRight size={14} />
-            </Link>
+          {/* Zone 2: Brand & office summary + balanced link columns */}
+          <div className="footer-grid">
+            <div className="footer-brand">
+              <Link to="/" className="brand-link" aria-label="Dexterous Endoscopes Home">
+                <DexterousBrandLogo dark compact />
+              </Link>
+              <p className="footer-tagline">
+                EPFL spin-off developing next-generation variable stiffness endoscopes in Lausanne,
+                Switzerland.
+              </p>
+              <div className="footer-offices">
+                <div>
+                  <span className="footer-office-label">Switzerland</span>
+                  <p>
+                    Route de la Corniche 5A, Bâtiment Alanine
+                    <br />
+                    1066 Epalinges
+                  </p>
+                </div>
+                <div>
+                  <span className="footer-office-label">United States</span>
+                  <p>
+                    1111B S Governors Ave STE 49401
+                    <br />
+                    Dover, DE 19904
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="footer-columns">
+              <div className="footer-col">
+                <span className="footer-col-title">Company</span>
+                <nav className="footer-col-links" aria-label="Company navigation">
+                  <Link to="/clinical-need">Clinical Need</Link>
+                  <Link to="/technology">Technology</Link>
+                  <Link to="/team">Team</Link>
+                  <Link to="/news">News</Link>
+                  <Link to="/careers">Careers</Link>
+                </nav>
+              </div>
+
+              <div className="footer-col">
+                <span className="footer-col-title">Connect</span>
+                <nav className="footer-col-links" aria-label="Connect navigation">
+                  <Link to="/contact-us">Contact us</Link>
+                  <a href={BRAND_CONTACT.linkedin} target="_blank" rel="noreferrer">
+                    LinkedIn
+                    <ArrowUpRight size={13} />
+                  </a>
+                  <Link to="/privacy-policy">Privacy Policy</Link>
+                  <Link to="/terms">Terms &amp; Conditions</Link>
+                </nav>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div className="container footer-bottom">
-          <span>{BRAND_CONTACT.copyright}</span>
-          <div className="footer-meta-links">
-            <Link to="/privacy-policy">Privacy Policy</Link>
-            <Link to="/terms">Terms &amp; Conditions</Link>
-            <a href={BRAND_CONTACT.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn
-            </a>
+          {/* Zone 3: Seamless integrated legal & regulatory base */}
+          <div className="footer-legal-bar">
+            <span className="footer-copyright">{BRAND_CONTACT.copyright}</span>
+            <p className="footer-disclaimer">{BRAND_CONTACT.disclaimer}</p>
           </div>
         </div>
       </footer>
-
-      {/* Regulatory Disclaimer Strip */}
-      <div className="disclaimer-strip">
-        <div className="container">{BRAND_CONTACT.disclaimer}</div>
-      </div>
     </div>
   );
 };

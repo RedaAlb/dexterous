@@ -13,7 +13,7 @@ import {
 } from '../data/siteContent';
 
 const INITIAL_HUD: HudSnapshot = {
-  time: 6.2,
+  time: TECH_WORKFLOW_STEPS[0].beatTime,
   beat: STORY_BEATS[1],
   badgeState: 'soft',
   badgeProgress: 0,
@@ -58,7 +58,7 @@ export const TechnologyPage: React.FC = () => {
     setActiveStepIdx(idx);
     setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: false }));
     requestAnimationFrame(() => {
-      engineRef.current?.seekTo(step.beatTime);
+      engineRef.current?.animateToTime(step.beatTime, 0.5);
     });
   };
 
@@ -68,7 +68,7 @@ export const TechnologyPage: React.FC = () => {
         return { ...prev, mode: 'sandbox' };
       }
       requestAnimationFrame(() => {
-        engineRef.current?.seekTo(TECH_WORKFLOW_STEPS[activeStepIdx].beatTime);
+        engineRef.current?.animateToTime(TECH_WORKFLOW_STEPS[activeStepIdx].beatTime, 0.42);
       });
       return { ...prev, mode: 'cinema', isPlaying: false };
     });
@@ -86,43 +86,59 @@ export const TechnologyPage: React.FC = () => {
     setInteractiveState((prev) => ({ ...prev, sandboxTool: tool }));
   }, []);
 
+  const currentApp = CLINICAL_APPLICATIONS.find((a) => a.status === 'Current') ?? CLINICAL_APPLICATIONS[0];
+  const futureApps = CLINICAL_APPLICATIONS.filter((a) => a.status === 'Future');
+
   return (
     <>
-      {/* 1. Origin — EPFL Laboratory of Intelligent Systems */}
+      {/* 1. EPFL Origin Opening */}
       <section className="page-header-band">
         <div className="container">
           <PageBreadcrumb items={[{ label: 'Technology' }]} />
           <div className="editorial-split">
             <div className="editorial-copy">
-              <h1>{TECHNOLOGY_COPY.originHeading}</h1>
+              <span className="eyebrow">
+                <span className="eyebrow-dot" />
+                EPFL Research
+              </span>
+              <h1>
+                A technology born in the EPFL{' '}
+                <span className="serif-accent">Laboratory</span> of Intelligent Systems
+              </h1>
               <p>{TECHNOLOGY_COPY.originBody}</p>
               <Link to="/team" className="text-link">
-                Meet the team
+                <span>Meet the team</span>
                 <ArrowRight size={15} />
               </Link>
             </div>
 
             <figure className="editorial-media photo-figure">
-              <div className="photo-frame">
+              <div className="photo-frame is-editorial-4-3">
                 <img
-                  src="/assets/photos/epfl-lab.png"
+                  src="/assets/photos/epfl-lab.webp"
                   alt="EPFL Laboratory of Intelligent Systems in Lausanne, Switzerland"
                   loading="lazy"
                 />
               </div>
               <figcaption className="photo-caption">
-                EPFL Laboratory of Intelligent Systems, Lausanne — 8+ years of variable stiffness medical robotics research.
+                EPFL Laboratory of Intelligent Systems, Lausanne — 8+ years of variable stiffness
+                medical robotics research.
               </figcaption>
             </figure>
           </div>
         </div>
       </section>
 
-      {/* 2. Calm Swiss Paper 5-Step ENTscope Interactive Walkthrough */}
-      <section className="tech-workflow-band">
+      {/* 2. SIGNATURE DARK OBSIDIAN 5-STEP INTERACTIVE 3D SHOWCASE */}
+      <section className="tech-obsidian-band">
         <div className="container">
-          <span className="section-label">Variable Stiffness ENTscope</span>
-          <h2>{TECHNOLOGY_COPY.stepsHeading}</h2>
+          <div className="tech-obsidian-head">
+            <span className="eyebrow eyebrow-light">Variable Stiffness ENTscope</span>
+            <h2>
+              From <span className="serif-accent">soft</span> navigation to{' '}
+              <span className="serif-accent">rigid</span> surgical control
+            </h2>
+          </div>
 
           <div className="mobile-step-pills" role="tablist" aria-label="Procedure steps">
             {TECH_WORKFLOW_STEPS.map((s, idx) => (
@@ -156,6 +172,10 @@ export const TechnologyPage: React.FC = () => {
                     <div>
                       <h3>{s.title}</h3>
                       <p>{s.description}</p>
+                      <span className="tech-step-state">
+                        <span className="tech-step-state-dot" />
+                        {s.state === 'soft' ? 'Flexible state' : 'Locked rigid state'}
+                      </span>
                     </div>
                   </button>
                 );
@@ -165,6 +185,7 @@ export const TechnologyPage: React.FC = () => {
             <div className="tech-sticky-visual">
               <HeroCanvasCard
                 aspect="1:1"
+                variant="dark"
                 interactiveState={interactiveState}
                 hud={hud}
                 exportProgress={null}
@@ -184,27 +205,42 @@ export const TechnologyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Platform Applications — Scientific Vector Schematics */}
-      <section className="band">
+      {/* 3. PLATFORM APPLICATIONS — CURRENT FEATURED + FUTURE PIPELINE */}
+      <section className="band surface-white">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 44 }}>
-            <span className="section-label">Applications</span>
-            <h2>{TECHNOLOGY_COPY.applicationsHeading}</h2>
+          <div className="section-head">
+            <span className="eyebrow">
+              <span className="eyebrow-dot is-cobalt" />
+              Applications
+            </span>
+            <h2>
+              Scalable across <span className="serif-accent">minimally invasive</span> procedures
+            </h2>
             <p className="lead">{TECHNOLOGY_COPY.applicationsIntro}</p>
           </div>
 
-          <div className="apps-schematic-grid">
-            {CLINICAL_APPLICATIONS.map((app) => (
-              <article
-                key={app.id}
-                className={`app-schematic-card ${app.status === 'Current' ? 'is-current' : ''}`}
-              >
+          {/* Current Flagship Application */}
+          <article className="apps-featured-card">
+            <ApplicationSchematic id={currentApp.id} />
+            <div className="apps-featured-copy">
+              <span className="app-status-pill is-current">{currentApp.status} focus</span>
+              <h3>{currentApp.title}</h3>
+              <p>{currentApp.description}</p>
+              <Link to="/clinical-need" className="text-link">
+                <span>Read the clinical need</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </article>
+
+          {/* Future Pipeline Applications */}
+          <div className="apps-future-grid">
+            {futureApps.map((app) => (
+              <article key={app.id} className="app-card">
                 <ApplicationSchematic id={app.id} />
-                <div className="app-schematic-body">
-                  <div className="app-status-row">
-                    <span className={`app-status ${app.status.toLowerCase()}`}>
-                      {app.status}
-                    </span>
+                <div className="app-card-body">
+                  <div>
+                    <span className="app-status-pill is-future">{app.status}</span>
                   </div>
                   <h3>{app.title}</h3>
                   <p>{app.description}</p>
@@ -215,12 +251,13 @@ export const TechnologyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Preclinical Evaluation Closing Band */}
+      {/* 4. Preclinical Evaluation Bridge */}
       <CtaBanner
-        variant="paper"
+        surface="mist"
+        eyebrow="Clinical collaboration"
         heading={TECHNOLOGY_COPY.ctaHeading}
         body={TECHNOLOGY_COPY.ctaBody}
-        primaryLabel="Contact us"
+        primaryLabel="Join preclinical evaluation"
         primaryTo="/contact-us"
       />
     </>

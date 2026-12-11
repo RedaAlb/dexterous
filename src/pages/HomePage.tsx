@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { DexterousEngine } from '../scene/DexterousEngine';
 import { ActiveTool, HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
-import { CtaBanner, PartnerStrip } from '../components/SiteLayout';
+import { PartnerStrip } from '../components/SiteLayout';
 import {
   HOME_COPY,
   NEWS_ITEMS,
@@ -66,27 +66,36 @@ export const HomePage: React.FC = () => {
 
   const handleSelectBeat = useCallback((timeSec: number) => {
     setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: true }));
-    engineRef.current?.seekTo(timeSec);
+    engineRef.current?.animateToTime(timeSec, 0.36);
   }, []);
 
   const latestNews = NEWS_ITEMS.slice(0, 3);
 
   return (
     <>
-      {/* 1. HERO — Verbatim Clinical Headline + Interactive 4-Step 3D Scope */}
+      {/* 1. FULL-BLEED ATMOSPHERIC HERO + FRAMELESS 60FPS 3D SCOPE */}
       <section className="hero-band">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <span className="hero-origin-tag">EPFL Spin-off · Lausanne, Switzerland</span>
-            <h1>{HOME_COPY.heroTitle}</h1>
+            <span className="hero-origin-pill">
+              <span className="hero-origin-dot" />
+              EPFL Spin-off · Lausanne, Switzerland
+            </span>
+            <h1>
+              Empowering Doctors with{' '}
+              <span className="serif-accent" style={{ whiteSpace: 'nowrap' }}>
+                Next-Gen
+              </span>{' '}
+              Endoscopes
+            </h1>
             <p className="lead">{HOME_COPY.heroBody}</p>
             <div className="hero-actions">
               <Link to="/contact-us" className="btn-primary">
-                Contact us
+                <span>Contact us</span>
                 <ArrowRight size={15} />
               </Link>
               <Link to="/technology" className="btn-secondary">
-                Our Technology
+                <span>Our Technology</span>
               </Link>
             </div>
           </div>
@@ -94,6 +103,7 @@ export const HomePage: React.FC = () => {
           <div className="hero-visual-col">
             <HeroCanvasCard
               aspect="1:1"
+              variant="frameless"
               interactiveState={interactiveState}
               hud={hud}
               exportProgress={null}
@@ -112,7 +122,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. QUIET FACTUAL PROOF STRIP (Verified copy figures only) */}
+      {/* 2. QUIET ARCHITECTURAL PROOF STRIP */}
       <section className="proof-band" aria-label="Key clinical and research facts">
         <div className="container">
           <div className="proof-grid">
@@ -127,15 +137,20 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. INSTITUTIONAL PARTNER LOGO WALL (Real Logos, Calm Static Grid) */}
-      <PartnerStrip />
+      {/* 3. BORDERLESS INSTITUTIONAL PARTNER SHOWCASE */}
+      <PartnerStrip surface="mist" />
 
-      {/* 4. STAKEHOLDER VALUE — Clean Editorial Rows (No 01–04 boilerplate cards) */}
-      <section className="band">
+      {/* 4. STAKEHOLDER VALUE — CLEAN EDITORIAL ROWS */}
+      <section className="band surface-white">
         <div className="container split-sticky">
           <div className="sticky-col">
-            <span className="section-label">Benefits</span>
-            <h2>{HOME_COPY.benefitsHeading}</h2>
+            <span className="eyebrow">
+              <span className="eyebrow-dot is-cobalt" />
+              Benefits
+            </span>
+            <h2>
+              Added value for all <span className="serif-accent">stakeholders</span>
+            </h2>
             <p className="lead">{HOME_COPY.benefitsIntro}</p>
           </div>
 
@@ -153,44 +168,54 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. WHO WE ARE — Real Preclinical Team Photograph */}
-      <section className="band band-paper">
+      {/* 5. WHO WE ARE — ELEVATED PRECLINICAL PHOTOGRAPHY */}
+      <section className="band surface-mist">
         <div className="container editorial-split">
           <figure className="editorial-media photo-figure">
-            <div className="photo-frame is-square">
+            <div className="photo-frame is-editorial-4-3">
               <img
                 src="/assets/photos/dexterous-team.webp"
                 alt="Dexterous Endoscopes founders and CHUV ENT clinicians evaluating the variable stiffness endoscope prototype in the preclinical lab"
-                loading="lazy"
               />
             </div>
             <figcaption className="photo-caption">
-              Preclinical usability evaluation with ENT clinicians and the Dexterous Endoscopes engineering team in Lausanne.
+              Preclinical usability evaluation with ENT clinicians and the Dexterous Endoscopes
+              engineering team in Lausanne.
             </figcaption>
           </figure>
 
           <div className="editorial-copy">
-            <span className="section-label">Who we are</span>
-            <h2>{HOME_COPY.whoHeading}</h2>
+            <span className="eyebrow">
+              <span className="eyebrow-dot" />
+              Who we are
+            </span>
+            <h2>
+              The people behind <span className="serif-accent">Dexterous</span> Endoscopes
+            </h2>
             <p>{HOME_COPY.whoBody}</p>
             <Link to="/team" className="text-link">
-              Meet the team
+              <span>Meet the team</span>
               <ArrowRight size={15} />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* 6. NEWSROOM PREVIEW — Latest 3 Real Milestones */}
-      <section className="band">
+      {/* 6. LATEST MILESTONES — COHESIVE PHOTO & LOGO GALLERY FRAMING */}
+      <section className="band surface-white">
         <div className="container">
           <div className="section-head-flex">
             <div>
-              <span className="section-label">News</span>
-              <h2>{HOME_COPY.newsHeading}</h2>
+              <span className="eyebrow">
+                <span className="eyebrow-dot is-cobalt" />
+                Newsroom
+              </span>
+              <h2>
+                Our latest <span className="serif-accent">achievements</span>
+              </h2>
             </div>
             <Link to="/news" className="text-link">
-              All {NEWS_ITEMS.length} updates
+              <span>All {NEWS_ITEMS.length} updates</span>
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -202,8 +227,10 @@ export const HomePage: React.FC = () => {
                 to={`/news/${item.slug}`}
                 className="news-featured-card"
               >
-                <div className="news-thumb">
-                  <img src={item.image} alt={item.imageAlt} loading="lazy" />
+                <div
+                  className={`news-thumb ${item.imageFit === 'contain' ? 'is-contain' : ''}`}
+                >
+                  <img src={item.image} alt={item.imageAlt} />
                 </div>
                 <div className="news-meta-line">
                   <span
@@ -216,11 +243,9 @@ export const HomePage: React.FC = () => {
                   {item.date && <span className="news-date">{item.date}</span>}
                 </div>
                 <h3 className="news-card-title">{item.title}</h3>
-                {item.summary && (
-                  <p className="news-card-summary">{item.summary}</p>
-                )}
+                {item.summary && <p className="news-card-summary">{item.summary}</p>}
                 <span className="news-read-more">
-                  Read article
+                  <span>Read article</span>
                   <ArrowUpRight size={14} />
                 </span>
               </Link>
@@ -228,9 +253,6 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
-
-      {/* 7. SWISS HORIZONTAL CLOSING BAND */}
-      <CtaBanner variant="paper" />
     </>
   );
 };

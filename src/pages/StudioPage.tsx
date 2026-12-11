@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Monitor } from 'lucide-react';
 import { DexterousEngine } from '../scene/DexterousEngine';
-import { HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
+import {
+  FrameOverlayPayload,
+  HudSnapshot,
+  InteractiveState,
+  STORY_BEATS,
+  TOTAL_DURATION,
+} from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
 import { DirectorDock } from '../components/DirectorDock';
 import { PageBreadcrumb } from '../components/SiteLayout';
@@ -20,6 +26,8 @@ const INITIAL_HUD: HudSnapshot = {
 
 export const StudioPage: React.FC = () => {
   const engineRef = useRef<DexterousEngine | null>(null);
+  const timeReadoutRef = useRef<HTMLSpanElement | null>(null);
+  const rangeInputRef = useRef<HTMLInputElement | null>(null);
   const [aspect, setAspect] = useState<'1:1' | '16:9'>('1:1');
   const [exportProgress, setExportProgress] = useState<number | null>(null);
 
@@ -40,6 +48,15 @@ export const StudioPage: React.FC = () => {
 
   const handleHudUpdate = useCallback((nextHud: HudSnapshot) => {
     setHud(nextHud);
+  }, []);
+
+  const handleFrameOverlay = useCallback((overlay: FrameOverlayPayload) => {
+    if (timeReadoutRef.current) {
+      timeReadoutRef.current.textContent = `${overlay.time.toFixed(1)}s / ${TOTAL_DURATION.toFixed(1)}s`;
+    }
+    if (rangeInputRef.current && document.activeElement !== rangeInputRef.current) {
+      rangeInputRef.current.value = overlay.time.toFixed(2);
+    }
   }, []);
 
   const handleSeek = useCallback((timeSec: number) => {
@@ -104,7 +121,7 @@ export const StudioPage: React.FC = () => {
         const beat = STORY_BEATS[parseInt(e.key, 10) - 1];
         if (beat) {
           setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: true }));
-          engineRef.current?.seekTo(beat.start + 0.12);
+          engineRef.current?.animateToTime(beat.start + 0.14, 0.35);
         }
       }
     };
@@ -120,7 +137,7 @@ export const StudioPage: React.FC = () => {
         <div className="section-head-flex" style={{ marginBottom: 28 }}>
           <div>
             <h1>3D Animation Studio</h1>
-            <p className="lead" style={{ fontSize: 15 }}>
+            <p className="lead" style={{ fontSize: 15, marginTop: 8 }}>
               Press <kbd className="kbd-chip">Space</kbd> to pause or freeze rigid,{' '}
               <kbd className="kbd-chip">1–4</kbd> to jump steps, or export a 1080p video loop.
             </p>
@@ -150,11 +167,13 @@ export const StudioPage: React.FC = () => {
           <div className={`studio-canvas-wrap ${aspect === '16:9' ? 'size-16-9' : 'size-1-1'}`}>
             <HeroCanvasCard
               aspect={aspect}
+              variant="card"
               interactiveState={interactiveState}
               hud={hud}
               exportProgress={exportProgress}
               engineRef={engineRef}
               onHudUpdate={handleHudUpdate}
+              onFrameOverlay={handleFrameOverlay}
               onInteractiveSync={updateInteractive}
               showProgressBar
             />
@@ -164,6 +183,8 @@ export const StudioPage: React.FC = () => {
             interactiveState={interactiveState}
             hud={hud}
             isExporting={exportProgress !== null}
+            timeReadoutRef={timeReadoutRef}
+            rangeInputRef={rangeInputRef}
             onUpdateState={updateInteractive}
             onSeek={handleSeek}
             onResetShape={handleResetShape}

@@ -11,17 +11,22 @@ export const ClinicalNeedPage: React.FC = () => {
         <div className="container">
           <PageBreadcrumb items={[{ label: 'Clinical need' }]} />
           <div className="page-header-inner">
-            <h1>{CLINICAL_NEED_COPY.heading}</h1>
+            <h1>
+              Clinical <span className="serif-accent">need</span>
+            </h1>
             <p className="lead">{CLINICAL_NEED_COPY.intro}</p>
           </div>
         </div>
       </section>
 
-      {/* 2. Challenge in Sinus Surgeries — Scientific Stiffness Trade-Off Schematic */}
-      <section className="band band-paper">
+      {/* 2. Challenge in Sinus Surgeries — Interactive Soft vs Rigid Comparison */}
+      <section className="band surface-mist">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 36 }}>
-            <span className="section-label">Challenge in sinus surgeries</span>
+          <div className="section-head">
+            <span className="eyebrow">
+              <span className="eyebrow-dot" />
+              Challenge in sinus surgeries
+            </span>
             <h2>{CLINICAL_NEED_COPY.sinusHeading}</h2>
           </div>
 
@@ -32,7 +37,7 @@ export const ClinicalNeedPage: React.FC = () => {
               <article key={card.label} className="comparison-col">
                 <div className="comparison-tag">
                   <span className={`comparison-dot ${idx === 1 ? 'is-soft' : ''}`} />
-                  {card.label}
+                  <span>{card.label}</span>
                 </div>
                 <p>{card.text}</p>
               </article>
@@ -42,23 +47,26 @@ export const ClinicalNeedPage: React.FC = () => {
       </section>
 
       {/* 3. Challenge in Larynx Surgeries — Authentic Clinical Illustration */}
-      <section className="band">
+      <section className="band surface-white">
         <div className="container editorial-split reverse">
           <figure className="editorial-media photo-figure">
             <div className="photo-frame">
               <img
                 src="/assets/photos/larynx-clinical.webp"
                 alt="Clinical illustration of soft endoscope limitations during larynx and base-of-tongue procedures"
-                loading="lazy"
               />
             </div>
             <figcaption className="photo-caption">
-              Retroflexion angles at the base of the tongue amplify tip tremor in conventional flexible scopes.
+              Retroflexion angles at the base of the tongue amplify tip tremor in conventional
+              flexible scopes.
             </figcaption>
           </figure>
 
           <div className="editorial-copy">
-            <span className="section-label">Challenge in larynx surgeries</span>
+            <span className="eyebrow">
+              <span className="eyebrow-dot is-cobalt" />
+              Challenge in larynx surgeries
+            </span>
             <h2>{CLINICAL_NEED_COPY.larynxHeading}</h2>
 
             <div className="larynx-list">
@@ -73,9 +81,10 @@ export const ClinicalNeedPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Solution Closing Band */}
+      {/* 4. Purposeful Chapter Bridge to Technology */}
       <CtaBanner
-        variant="paper"
+        surface="mist"
+        eyebrow="Next chapter"
         heading={CLINICAL_NEED_COPY.ctaHeading}
         body={CLINICAL_NEED_COPY.ctaBody}
         primaryLabel="Explore our technology"

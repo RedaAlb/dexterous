@@ -29,7 +29,6 @@ export interface DirectedFrame {
   cameraPos: THREE.Vector3;
   cameraTarget: THREE.Vector3;
   treatCameraBlend: number;
-  // Active callout visibilities (projected to 2D inside DexterousEngine)
   calloutWeights: {
     flexBody: number;
     knob: number;
@@ -42,32 +41,32 @@ export interface DirectedFrame {
 }
 
 function clamp01(x: number): number {
-  return Math.max(0, Math.min(1, x));
+  return x < 0 ? 0 : x > 1 ? 1 : x;
 }
 
-function easeInOutCubic(x: number): number {
+// Snappy Swiss mechanical easing — brisk decisive start, silky controlled settle
+function easeSnappy(x: number): number {
   const t = clamp01(x);
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 }
 
-function easeOutQuint(x: number): number {
+function easeOutExpo(x: number): number {
   const t = clamp01(x);
-  return 1 - Math.pow(1 - t, 5);
+  return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
 }
 
 function ramp(t: number, t0: number, t1: number): number {
   if (t1 <= t0) return t >= t1 ? 1 : 0;
-  return easeInOutCubic((t - t0) / (t1 - t0));
+  return easeSnappy((t - t0) / (t1 - t0));
 }
 
 function bell(t: number, start: number, peakIn: number, peakOut: number, end: number): number {
   if (t <= start || t >= end) return 0;
-  if (t < peakIn) return easeInOutCubic((t - start) / (peakIn - start));
-  if (t > peakOut) return 1 - easeInOutCubic((t - peakOut) / (end - peakOut));
+  if (t < peakIn) return easeSnappy((t - start) / (peakIn - start));
+  if (t > peakOut) return 1 - easeSnappy((t - peakOut) / (end - peakOut));
   return 1;
 }
 
-// Three distinct conceptual body shapes (5 control points, constant ~1.92 arc length)
 const POSE_RELAXED = [
   new THREE.Vector3(0.0, 0.0, 0.0),
   new THREE.Vector3(0.0, -0.46, 0.0),
@@ -92,69 +91,121 @@ const POSE_TREAT_CURVE = [
   new THREE.Vector3(0.24, -1.77, 0.02),
 ];
 
+// Pre-allocated zero-GC output pools reused on every animation frame
+const outDevicePos = new THREE.Vector3();
+const outDeviceRot = new THREE.Euler();
+const outBodyPts = Array.from({ length: 5 }, () => new THREE.Vector3());
+const outCamPos = new THREE.Vector3();
+const outCamTgt = new THREE.Vector3();
+const baseCamPos = new THREE.Vector3(0.06, 0.0, 8.35);
+const midCamPos = new THREE.Vector3(0.08, -0.02, 7.95);
+const baseCamTgt = new THREE.Vector3(0.04, -0.02, 0.0);
+const midCamTgt = new THREE.Vector3(0.05, -0.02, 0.0);
+
+const outFrame: DirectedFrame = {
+  devicePos: outDevicePos,
+  deviceRot: outDeviceRot,
+  triggerPull: 0,
+  dialAngle: 0,
+  statusRigidMix: 0,
+  statusPulse: 0,
+  knobCue: 0,
+  triggerCue: 0,
+  bodyControlPoints: outBodyPts,
+  tipBendAngle: 0,
+  tipHighlight: 0,
+  flexCue: 0,
+  tipArcCue: 0,
+  rigidProofCue: 0,
+  rigidNudgePhase: 0,
+  lockWave: -0.35,
+  rigidBase: 0,
+  isUnlocking: false,
+  activeTool: 'none',
+  toolExtend: 0,
+  jawOpen: 0,
+  targetVisible: 0,
+  targetPinch: 0,
+  backdropRigidMix: 0,
+  cameraPos: outCamPos,
+  cameraTarget: outCamTgt,
+  treatCameraBlend: 0,
+  calloutWeights: {
+    flexBody: 0,
+    knob: 0,
+    bendTip: 0,
+    trigger: 0,
+    frozen: 0,
+    treat: 0,
+  },
+  hud: {
+    time: 0,
+    beat: getBeatAtTime(0),
+    badgeState: 'soft',
+    badgeProgress: 0,
+    captionOpacity: 1,
+    toolLabel: null,
+    mode: 'cinema',
+    callouts: [],
+    rigidBounceHint: false,
+  },
+};
+
 /**
- * Deterministic 16-second 4-step choreography that communicates the full core story
- * with zero camera crops breaking cause-and-effect:
- *   1. Flexible body changes shape (0.0 - 3.8s)
- *   2. Knob bends the tip — both knob & tip visible together (3.8 - 7.4s)
- *   3. Trigger freezes it rigid — both trigger & full shaft visible together (7.4 - 10.8s)
- *   4. Perform steady treatment on target + smooth release to soft (10.8 - 16.0s)
+ * Zero-allocation, snappy 12.8-second 4-step choreography:
+ *   1. Flexible body changes shape (0.0 - 3.0s)
+ *   2. Knob bends the tip — knob & tip framed together (3.0 - 6.0s)
+ *   3. Trigger freezes it rigid — trigger & full shaft framed together (6.0 - 8.7s)
+ *   4. Steady treatment on target + brisk seamless release (8.7 - 12.8s)
  */
 export function evaluateCinemaFrame(rawTime: number): DirectedFrame {
   const t = ((rawTime % TOTAL_DURATION) + TOTAL_DURATION) % TOTAL_DURATION;
   const loopPhase = (t / TOTAL_DURATION) * Math.PI * 2;
 
-  // --- 1. Diagonal Swiss Hero Framing (Handle Upper-Left -> Shaft/Tip Lower-Right) ---
-  // Rotating +0.52 rad (~30°) CCW around Z allows the camera to sit ~40% closer while
-  // keeping knob, trigger, full curved shaft, and bendable tip ALL simultaneously in frame!
-  const devicePos = new THREE.Vector3(-0.32, 0.44, 0.0);
-  const deviceRot = new THREE.Euler(0.04, 0.08, 0.52);
-
-  // Subtle living breath only while soft; rock-solid stillness once frozen rigid!
-  const rigidMask = clamp01(ramp(t, 8.2, 9.1) - ramp(t, 14.55, 15.2));
+  // 1. Diagonal Swiss Hero Framing (Handle Upper-Left -> Shaft & Tip Lower-Right)
+  const rigidMask = clamp01(ramp(t, 6.5, 7.15) - ramp(t, 11.6, 12.1));
   const softBreath = 1 - rigidMask;
-  devicePos.y += Math.sin(loopPhase * 2) * 0.024 * softBreath;
-  deviceRot.z += Math.sin(loopPhase * 2) * 0.012 * softBreath;
 
-  // --- 2. Step 1: Flexible Body Reshaping (0.0 -> 3.8s, relaxing at 14.8 -> 16.0s) ---
-  const toLeft = ramp(t, 0.25, 1.55);
-  const toCurve = ramp(t, 1.85, 3.45);
-  const relaxBack = ramp(t, 14.8, 15.9);
+  outDevicePos.set(-0.32, 0.44 + Math.sin(loopPhase * 2) * 0.022 * softBreath, 0.0);
+  outDeviceRot.set(0.04, 0.08, 0.52 + Math.sin(loopPhase * 2) * 0.011 * softBreath);
 
-  // Gentle organic compliance sway ONLY in soft state
-  const softSway = Math.sin(t * 2.8) * 0.032 * softBreath * (1 - bell(t, 3.8, 4.2, 7.2, 7.5));
+  // 2. Step 1: Snappy Flexible Body Reshaping (0.0 -> 3.0s, relaxing 11.75 -> 12.7s)
+  const toLeft = ramp(t, 0.15, 1.15);
+  const toCurve = ramp(t, 1.4, 2.65);
+  const relaxBack = ramp(t, 11.75, 12.68);
 
-  const bodyControlPoints = POSE_RELAXED.map((pRelax, idx) => {
-    const p = pRelax.clone();
+  const softSway = Math.sin(t * 3.1) * 0.03 * softBreath * (1 - bell(t, 3.0, 3.3, 5.8, 6.0));
+
+  for (let idx = 0; idx < 5; idx++) {
+    const p = outBodyPts[idx];
+    p.copy(POSE_RELAXED[idx]);
     p.lerp(POSE_LEFT_ARC[idx], toLeft);
     p.lerp(POSE_TREAT_CURVE[idx], toCurve);
     p.lerp(POSE_RELAXED[idx], relaxBack);
     if (idx >= 2) {
       p.x += softSway * (idx / 4);
     }
-    return p;
-  });
+  }
 
-  const flexCue = bell(t, 0.25, 0.7, 3.1, 3.65);
+  const flexCue = bell(t, 0.15, 0.45, 2.45, 2.88);
 
-  // --- 3. Step 2: Front-Facing Knob Bends Distal Tip (3.8 -> 7.4s) ---
-  // Main body holds completely still in POSE_TREAT_CURVE while ONLY knob & tip move in 1:1 lockstep!
-  const bendLeft = ramp(t, 4.05, 5.15);
-  const bendRight = ramp(t, 5.35, 6.85);
-  const tipReset = ramp(t, 14.85, 15.85);
+  // 3. Step 2: Front-Facing Knob Bends Distal Tip (3.0 -> 6.0s)
+  const bendLeft = ramp(t, 3.15, 4.05);
+  const bendRight = ramp(t, 4.25, 5.45);
+  const tipReset = ramp(t, 11.8, 12.65);
 
-  const rawSteer = (-0.88 * bendLeft + 1.80 * bendRight) * (1 - tipReset); // sweeps -0.88 -> +0.92
-  const dialAngle = rawSteer * 1.05;     // unmistakable ±55° front-facing knob rotation
-  const tipBendAngle = rawSteer * 1.16;  // unmistakable ±62° screen-plane tip bend
+  const rawSteer = (-0.88 * bendLeft + 1.80 * bendRight) * (1 - tipReset);
+  const dialAngle = rawSteer * 1.08;
+  const tipBendAngle = rawSteer * 1.18;
 
-  const knobCue = bell(t, 3.85, 4.25, 6.85, 7.3);
-  const tipArcCue = bell(t, 3.9, 4.3, 6.85, 7.3);
-  const tipHighlight = bell(t, 3.9, 4.35, 6.9, 7.35);
+  const knobCue = bell(t, 3.05, 3.35, 5.55, 5.92);
+  const tipArcCue = bell(t, 3.08, 3.38, 5.55, 5.92);
+  const tipHighlight = bell(t, 3.08, 3.4, 5.6, 5.95);
 
-  // --- 4. Step 3: Trigger Pull & Stiffness Freeze Wave (7.4 -> 10.8s) ---
-  const triggerCue = bell(t, 7.4, 7.75, 8.2, 8.55);
-  const triggerLockIn = easeOutQuint((t - 7.9) / 0.55);
-  const triggerReleaseOut = easeInOutCubic((t - 14.5) / 0.45);
+  // 4. Step 3: Brisk Trigger Snap & Electric Freeze Wave (6.0 -> 8.7s)
+  const triggerCue = bell(t, 6.0, 6.25, 6.55, 6.82);
+  const triggerLockIn = easeOutExpo((t - 6.32) / 0.34);
+  const triggerReleaseOut = easeSnappy((t - 11.55) / 0.32);
   const triggerPull = clamp01(triggerLockIn - triggerReleaseOut);
 
   let lockWave = -0.35;
@@ -162,113 +213,95 @@ export function evaluateCinemaFrame(rawTime: number): DirectedFrame {
   let isUnlocking = false;
   let statusPulse = 0.0;
 
-  if (t >= 8.25 && t <= 9.35) {
-    // Crisp 1.1s luminous freeze wave sweeping cleanly down the entire curved shaft & tip
-    const w = (t - 8.25) / 1.1;
-    lockWave = THREE.MathUtils.lerp(-0.12, 1.18, easeInOutCubic(w));
+  if (t >= 6.52 && t <= 7.26) {
+    const w = (t - 6.52) / 0.74;
+    lockWave = THREE.MathUtils.lerp(-0.12, 1.18, easeSnappy(w));
     rigidBase = w > 0.5 ? 1.0 : 0.0;
     isUnlocking = false;
     statusPulse = Math.sin(clamp01(w) * Math.PI);
-  } else if (t > 9.35 && t < 14.6) {
+  } else if (t > 7.26 && t < 11.62) {
     lockWave = 1.4;
     rigidBase = 1.0;
     isUnlocking = false;
-  } else if (t >= 14.6 && t <= 15.5) {
-    const w = (t - 14.6) / 0.9;
-    lockWave = THREE.MathUtils.lerp(-0.12, 1.18, easeInOutCubic(w));
+  } else if (t >= 11.62 && t <= 12.32) {
+    const w = (t - 11.62) / 0.70;
+    lockWave = THREE.MathUtils.lerp(-0.12, 1.18, easeSnappy(w));
     rigidBase = w > 0.5 ? 0.0 : 1.0;
     isUnlocking = true;
     statusPulse = Math.sin(clamp01(w) * Math.PI) * 0.8;
   }
 
-  const badgeProgress = clamp01(ramp(t, 8.35, 8.95) - ramp(t, 14.65, 15.1));
+  const badgeProgress = clamp01(ramp(t, 6.58, 7.05) - ramp(t, 11.66, 12.02));
 
-  // Brief visual proof of rigidity right after wave completes (9.45 -> 10.65s):
-  // Subtle cobalt shield + side force arrow nudges locked tip with zero deflection!
-  const rigidProofCue = bell(t, 9.35, 9.65, 10.45, 10.8);
-  const rigidNudgePhase = t >= 9.6 && t <= 10.5 ? clamp01((t - 9.6) / 0.9) : 0;
+  // Crisp rigidity resistance proof nudge right after locking (7.3 -> 8.55s)
+  const rigidProofCue = bell(t, 7.28, 7.52, 8.32, 8.65);
+  const rigidNudgePhase = t >= 7.5 && t <= 8.35 ? clamp01((t - 7.5) / 0.85) : 0;
 
-  // --- 5. Step 4: Steady Treatment at Locked Tip (Single Tool: Micro-Grasper + Target) ---
-  const treatCameraBlend = bell(t, 10.8, 11.65, 14.1, 14.95);
-  const targetVisible = bell(t, 10.95, 11.55, 13.95, 14.45);
-  const toolExtend = bell(t, 11.4, 12.0, 13.75, 14.2);
+  // 5. Step 4: Steady Treatment on Target (8.7 -> 11.5s) + Release (11.5 -> 12.8s)
+  const treatCameraBlend = bell(t, 8.65, 9.3, 11.15, 11.85);
+  const targetVisible = bell(t, 8.75, 9.2, 11.05, 11.45);
+  const toolExtend = bell(t, 9.05, 9.5, 10.9, 11.3);
 
-  // Grasper opens wide around target (11.7->12.2), pinches cleanly onto target (12.35->13.25), releases (13.3->13.7)
-  const openWide = ramp(t, 11.65, 12.15);
-  const closeToGrasp = ramp(t, 12.3, 12.68);
-  const reopen = ramp(t, 13.3, 13.68);
+  const openWide = ramp(t, 9.2, 9.6);
+  const closeToGrasp = ramp(t, 9.75, 10.08);
+  const reopen = ramp(t, 10.58, 10.88);
   const jawOpen = clamp01(0.18 + openWide * 0.82 - closeToGrasp * 0.78 + reopen * 0.52);
-  const targetPinch = bell(t, 12.42, 12.72, 13.22, 13.52);
+  const targetPinch = bell(t, 9.85, 10.12, 10.52, 10.78);
 
   const activeTool: ActiveTool = toolExtend > 0.01 ? 'grasper' : 'none';
   const toolLabel = toolExtend > 0.15 ? 'Micro-Grasper Treatment' : null;
 
-  // --- 6. Calm Continuous Studio Camera (Never crops knob or trigger during Steps 1-3!) ---
-  const baseCamPos = new THREE.Vector3(0.08, -0.02, 8.55);
-  const baseCamTgt = new THREE.Vector3(0.04, -0.06, 0.0);
+  // 6. Continuous Camera Track (zero allocations)
+  const midFocusW = bell(t, 3.0, 3.45, 8.35, 8.75);
+  outCamPos.copy(baseCamPos).lerp(midCamPos, midFocusW);
+  outCamTgt.copy(baseCamTgt).lerp(midCamTgt, midFocusW);
 
-  // Subtle slight push-in during Step 2 & Step 3 while keeping 100% of device comfortably framed
-  const midFocusW = bell(t, 3.8, 4.4, 10.4, 10.9);
-  const cameraPos = baseCamPos.clone().lerp(new THREE.Vector3(0.10, -0.04, 8.15), midFocusW);
-  const cameraTarget = baseCamTgt.clone().lerp(new THREE.Vector3(0.05, -0.06, 0.0), midFocusW);
+  // 7. On-device 3D Callout Weights
+  const cw = outFrame.calloutWeights;
+  cw.flexBody = bell(t, 0.22, 0.5, 2.55, 2.88);
+  cw.knob = bell(t, 3.1, 3.38, 5.6, 5.92);
+  cw.bendTip = bell(t, 3.22, 3.5, 5.6, 5.92);
+  cw.trigger = bell(t, 6.05, 6.32, 7.15, 7.45);
+  cw.frozen = bell(t, 7.0, 7.32, 8.32, 8.62);
+  cw.treat = bell(t, 9.0, 9.32, 10.95, 11.28);
 
-  // --- 7. On-Device 3D Callout Opacity Weights (Super clean: max 2 short labels per beat) ---
-  const calloutWeights = {
-    flexBody: bell(t, 0.3, 0.65, 3.25, 3.65),
-    knob: bell(t, 3.9, 4.25, 6.95, 7.3),
-    bendTip: bell(t, 4.05, 4.4, 6.95, 7.35),
-    trigger: bell(t, 7.45, 7.8, 9.1, 9.5),
-    frozen: bell(t, 8.65, 9.05, 10.35, 10.7),
-    treat: bell(t, 11.15, 11.55, 13.85, 14.25),
-  };
-
-  // --- 8. HUD Snapshot ---
+  // 8. HUD Snapshot
   const beat = getBeatAtTime(t);
   const beatDur = beat.end - beat.start;
   const localT = t - beat.start;
-  const captionOpacity = clamp01(localT / 0.3) * clamp01((beatDur - localT) / 0.28);
+  const captionOpacity = clamp01(localT / 0.22) * clamp01((beatDur - localT) / 0.22);
 
-  const hud: HudSnapshot = {
-    time: t,
-    beat,
-    badgeState: badgeProgress >= 0.5 ? 'rigid' : 'soft',
-    badgeProgress,
-    captionOpacity,
-    toolLabel,
-    mode: 'cinema',
-    callouts: [],
-    rigidBounceHint: false,
-  };
+  outFrame.triggerPull = triggerPull;
+  outFrame.dialAngle = dialAngle;
+  outFrame.statusRigidMix = badgeProgress;
+  outFrame.statusPulse = statusPulse;
+  outFrame.knobCue = knobCue;
+  outFrame.triggerCue = triggerCue;
+  outFrame.tipBendAngle = tipBendAngle;
+  outFrame.tipHighlight = tipHighlight;
+  outFrame.flexCue = flexCue;
+  outFrame.tipArcCue = tipArcCue;
+  outFrame.rigidProofCue = rigidProofCue;
+  outFrame.rigidNudgePhase = rigidNudgePhase;
+  outFrame.lockWave = lockWave;
+  outFrame.rigidBase = rigidBase;
+  outFrame.isUnlocking = isUnlocking;
+  outFrame.activeTool = activeTool;
+  outFrame.toolExtend = toolExtend;
+  outFrame.jawOpen = jawOpen;
+  outFrame.targetVisible = targetVisible;
+  outFrame.targetPinch = targetPinch;
+  outFrame.backdropRigidMix = badgeProgress;
+  outFrame.treatCameraBlend = treatCameraBlend;
 
-  return {
-    devicePos,
-    deviceRot,
-    triggerPull,
-    dialAngle,
-    statusRigidMix: badgeProgress,
-    statusPulse,
-    knobCue,
-    triggerCue,
-    bodyControlPoints,
-    tipBendAngle,
-    tipHighlight,
-    flexCue,
-    tipArcCue,
-    rigidProofCue,
-    rigidNudgePhase,
-    lockWave,
-    rigidBase,
-    isUnlocking,
-    activeTool,
-    toolExtend,
-    jawOpen,
-    targetVisible,
-    targetPinch,
-    backdropRigidMix: badgeProgress,
-    cameraPos,
-    cameraTarget,
-    treatCameraBlend,
-    calloutWeights,
-    hud,
-  };
+  outFrame.hud.time = t;
+  outFrame.hud.beat = beat;
+  outFrame.hud.badgeState = badgeProgress >= 0.5 ? 'rigid' : 'soft';
+  outFrame.hud.badgeProgress = badgeProgress;
+  outFrame.hud.captionOpacity = captionOpacity;
+  outFrame.hud.toolLabel = toolLabel;
+  outFrame.hud.mode = 'cinema';
+  outFrame.hud.rigidBounceHint = false;
+
+  return outFrame;
 }

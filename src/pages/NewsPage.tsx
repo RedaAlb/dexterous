@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
-import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
+import { PageBreadcrumb } from '../components/SiteLayout';
 import { NEWS_ITEMS } from '../data/siteContent';
 
 type NewsFilter = 'All' | 'News' | 'Fundraising';
@@ -24,14 +24,17 @@ export const NewsPage: React.FC = () => {
         <div className="container">
           <PageBreadcrumb items={[{ label: 'News' }]} />
           <div className="page-header-inner">
-            <h1>Stay informed about our latest advancements and news</h1>
+            <h1>
+              Stay informed about our latest{' '}
+              <span className="serif-accent">advancements</span> and news
+            </h1>
           </div>
         </div>
       </section>
 
-      <section className="band band-no-border" style={{ paddingTop: 0 }}>
+      <section className="band surface-white" style={{ paddingTop: 12 }}>
         <div className="container">
-          <div className="underline-tabs" role="tablist" aria-label="Filter news by category">
+          <div className="filter-pills" role="tablist" aria-label="Filter news by category">
             {(
               [
                 { id: 'All', label: `All (${NEWS_ITEMS.length})` },
@@ -44,7 +47,7 @@ export const NewsPage: React.FC = () => {
                 type="button"
                 role="tab"
                 aria-selected={filter === tab.id}
-                className={`underline-tab ${filter === tab.id ? 'active' : ''}`}
+                className={`filter-pill ${filter === tab.id ? 'active' : ''}`}
                 onClick={() => setFilter(tab.id)}
               >
                 {tab.label}
@@ -52,7 +55,7 @@ export const NewsPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Top 3 Featured Photo Stories */}
+          {/* Top 3 Lead Stories */}
           <div className="news-featured-grid">
             {featured.map((item) => (
               <Link
@@ -60,7 +63,9 @@ export const NewsPage: React.FC = () => {
                 to={`/news/${item.slug}`}
                 className="news-featured-card"
               >
-                <div className="news-thumb">
+                <div
+                  className={`news-thumb ${item.imageFit === 'contain' ? 'is-contain' : ''}`}
+                >
                   <img src={item.image} alt={item.imageAlt} loading="lazy" />
                 </div>
                 <div className="news-meta-line">
@@ -76,19 +81,19 @@ export const NewsPage: React.FC = () => {
                 <h3 className="news-card-title">{item.title}</h3>
                 {item.summary && <p className="news-card-summary">{item.summary}</p>}
                 <span className="news-read-more">
-                  Read article
+                  <span>Read article</span>
                   <ArrowUpRight size={14} />
                 </span>
               </Link>
             ))}
           </div>
 
-          {/* Chronological Editorial Archive List */}
+          {/* Chronological Archive List */}
           {archive.length > 0 && (
             <div className="archive-section">
               <div className="archive-heading-row">
-                <span className="mono-label">Archive</span>
-                <span className="mono-label">{archive.length} earlier updates</span>
+                <span className="eyebrow">Archive</span>
+                <span className="eyebrow">{archive.length} earlier updates</span>
               </div>
 
               <div className="archive-list">
@@ -108,11 +113,13 @@ export const NewsPage: React.FC = () => {
                     </span>
                     <div>
                       <div className="archive-title">{item.title}</div>
-                      {item.summary && (
-                        <p className="archive-summary">{item.summary}</p>
-                      )}
+                      {item.summary && <p className="archive-summary">{item.summary}</p>}
                     </div>
-                    <div className="archive-thumb">
+                    <div
+                      className={`archive-thumb ${
+                        item.imageFit === 'contain' ? 'is-contain' : ''
+                      }`}
+                    >
                       <img src={item.image} alt={item.imageAlt} loading="lazy" />
                     </div>
                   </Link>
@@ -122,8 +129,6 @@ export const NewsPage: React.FC = () => {
           )}
         </div>
       </section>
-
-      <CtaBanner variant="paper" />
     </>
   );
 };

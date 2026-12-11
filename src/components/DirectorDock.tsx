@@ -24,6 +24,8 @@ interface DirectorDockProps {
   interactiveState: InteractiveState;
   hud: HudSnapshot;
   isExporting: boolean;
+  timeReadoutRef?: React.MutableRefObject<HTMLSpanElement | null>;
+  rangeInputRef?: React.MutableRefObject<HTMLInputElement | null>;
   onUpdateState: (partial: Partial<InteractiveState>) => void;
   onSeek: (timeSec: number) => void;
   onResetShape: () => void;
@@ -40,6 +42,8 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
   interactiveState,
   hud,
   isExporting,
+  timeReadoutRef,
+  rangeInputRef,
   onUpdateState,
   onSeek,
   onResetShape,
@@ -61,17 +65,18 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
 
   return (
     <div className="director-dock">
-      {/* Row 1: Cinema vs Sandbox Mode + Export Buttons */}
       <div className="dock-header">
         <div className="segmented-control">
           <button
+            type="button"
             className={`segmented-btn ${isCinema ? 'active' : ''}`}
             onClick={() => onUpdateState({ mode: 'cinema', isPlaying: true })}
           >
             <Film size={14} />
-            4-Step Loop (16s)
+            4-Step Loop ({TOTAL_DURATION}s)
           </button>
           <button
+            type="button"
             className={`segmented-btn ${!isCinema ? 'active' : ''}`}
             onClick={() => onUpdateState({ mode: 'sandbox' })}
           >
@@ -83,6 +88,7 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
         <div className="dock-actions">
           {isCinema && (
             <button
+              type="button"
               className="icon-btn"
               onClick={() => onUpdateState({ isPlaying: !interactiveState.isPlaying })}
             >
@@ -91,19 +97,21 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
             </button>
           )}
           <button
+            type="button"
             className="icon-btn primary"
             disabled={isExporting}
             onClick={() => onExportVideo('1:1')}
-            title="Record full 16s seamless loop at 1080×1080 square for homepage hero"
+            title={`Record full ${TOTAL_DURATION}s seamless loop at 1080×1080 square`}
           >
             <Download size={14} />
             Export 1:1 Hero Video
           </button>
           <button
+            type="button"
             className="icon-btn"
             disabled={isExporting}
             onClick={() => onExportVideo('16:9')}
-            title="Record full 16s seamless loop at 1920×1080 widescreen for pitch deck"
+            title={`Record full ${TOTAL_DURATION}s seamless loop at 1920×1080 widescreen`}
           >
             <Download size={14} />
             16:9 Pitch Cut
@@ -111,20 +119,20 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Mode-specific controls */}
       {isCinema ? (
         <>
           <div className="scrubber-row">
-            <span className="time-readout">
-              {hud.time.toFixed(1)}s / {TOTAL_DURATION.toFixed(0)}s
+            <span ref={timeReadoutRef} className="time-readout">
+              {hud.time.toFixed(1)}s / {TOTAL_DURATION.toFixed(1)}s
             </span>
             <input
+              ref={rangeInputRef}
               type="range"
               className="range-slider"
               min={0}
               max={TOTAL_DURATION - 0.05}
               step={0.05}
-              value={hud.time}
+              defaultValue={hud.time}
               onChange={(e) => {
                 onUpdateState({ isPlaying: false });
                 onSeek(parseFloat(e.target.value));
@@ -138,9 +146,10 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
               return (
                 <button
                   key={b.id}
+                  type="button"
                   className={`beat-pill ${active ? 'active' : ''}`}
                   onClick={() => {
-                    onSeek(b.start + 0.12);
+                    onSeek(b.start + 0.14);
                     onUpdateState({ isPlaying: true });
                   }}
                 >
@@ -153,9 +162,9 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
         </>
       ) : (
         <div className="sandbox-row">
-          {/* Primary Hardware Actuators */}
           <div className="sandbox-group">
             <button
+              type="button"
               className={`icon-btn ${
                 interactiveState.sandboxRigid ? 'active-blue' : 'active-coral'
               }`}
@@ -188,6 +197,7 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
             </label>
 
             <button
+              type="button"
               className={`icon-btn ${interactiveState.sandboxTool === 'grasper' ? 'active-emerald' : ''}`}
               onClick={() => toggleTool('grasper')}
             >
@@ -195,13 +205,17 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
               Treatment Tool
             </button>
 
-            <button className="icon-btn" onClick={onResetShape} title="Relax shaft to default pose">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onResetShape}
+              title="Relax shaft to default pose"
+            >
               <RotateCcw size={13} />
               Reset
             </button>
           </div>
 
-          {/* Camera Angles */}
           <div className="sandbox-group">
             <span className="sandbox-label">
               <Camera size={12} style={{ verticalAlign: '-2px', marginRight: 3 }} />
@@ -210,6 +224,7 @@ export const DirectorDock: React.FC<DirectorDockProps> = ({
             {(['full', 'controls', 'tip'] as const).map((p) => (
               <button
                 key={p}
+                type="button"
                 className={`icon-btn ${interactiveState.cameraPreset === p ? 'primary' : ''}`}
                 onClick={() => setPreset(p)}
                 style={{ padding: '6px 10px' }}
