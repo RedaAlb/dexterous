@@ -2,7 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { DexterousEngine } from '../scene/DexterousEngine';
-import { HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
+import { ActiveTool, HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
 import { CtaBanner, PartnerStrip } from '../components/SiteLayout';
 import { HOME_COPY, NEWS_ITEMS, STAKEHOLDER_BENEFITS } from '../data/siteContent';
@@ -15,6 +15,8 @@ const INITIAL_HUD: HudSnapshot = {
   captionOpacity: 1,
   toolLabel: null,
   mode: 'cinema',
+  callouts: [],
+  rigidBounceHint: false,
 };
 
 export const HomePage: React.FC = () => {
@@ -23,18 +25,18 @@ export const HomePage: React.FC = () => {
     mode: 'cinema',
     isPlaying: true,
     sandboxRigid: false,
-    sandboxXray: false,
-    sandboxLed: false,
     sandboxTool: 'none',
     sandboxTipSteer: 0,
     cameraPreset: 'auto',
   });
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
-  const [macroDarken, setMacroDarken] = useState(0);
 
-  const handleHudUpdate = useCallback((nextHud: HudSnapshot, nextDarken: number) => {
+  const handleHudUpdate = useCallback((nextHud: HudSnapshot) => {
     setHud(nextHud);
-    setMacroDarken(nextDarken);
+  }, []);
+
+  const handleInteractiveSync = useCallback((partial: Partial<InteractiveState>) => {
+    setInteractiveState((prev) => ({ ...prev, ...partial }));
   }, []);
 
   const toggleMode = useCallback(() => {
@@ -47,6 +49,19 @@ export const HomePage: React.FC = () => {
 
   const toggleRigid = useCallback(() => {
     setInteractiveState((prev) => ({ ...prev, sandboxRigid: !prev.sandboxRigid }));
+  }, []);
+
+  const handleTipSteerChange = useCallback((val: number) => {
+    setInteractiveState((prev) => ({ ...prev, sandboxTipSteer: val }));
+  }, []);
+
+  const handleToggleTool = useCallback((tool: ActiveTool) => {
+    setInteractiveState((prev) => ({ ...prev, sandboxTool: tool }));
+  }, []);
+
+  const handleSelectBeat = useCallback((timeSec: number) => {
+    setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: true }));
+    engineRef.current?.seekTo(timeSec);
   }, []);
 
   const latestNews = NEWS_ITEMS.slice(0, 3);
@@ -75,13 +90,16 @@ export const HomePage: React.FC = () => {
               aspect="1:1"
               interactiveState={interactiveState}
               hud={hud}
-              macroDarken={macroDarken}
               exportProgress={null}
               engineRef={engineRef}
               onHudUpdate={handleHudUpdate}
+              onInteractiveSync={handleInteractiveSync}
               inlineControls={{
                 onToggleMode: toggleMode,
                 onToggleRigid: toggleRigid,
+                onTipSteerChange: handleTipSteerChange,
+                onToggleTool: handleToggleTool,
+                onSelectBeat: handleSelectBeat,
               }}
             />
           </div>

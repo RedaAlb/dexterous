@@ -14,6 +14,8 @@ const INITIAL_HUD: HudSnapshot = {
   captionOpacity: 1,
   toolLabel: null,
   mode: 'cinema',
+  callouts: [],
+  rigidBounceHint: false,
 };
 
 export const StudioPage: React.FC = () => {
@@ -25,23 +27,19 @@ export const StudioPage: React.FC = () => {
     mode: 'cinema',
     isPlaying: true,
     sandboxRigid: false,
-    sandboxXray: false,
-    sandboxLed: false,
     sandboxTool: 'none',
     sandboxTipSteer: 0,
     cameraPreset: 'auto',
   });
 
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
-  const [macroDarken, setMacroDarken] = useState(0);
 
   const updateInteractive = useCallback((partial: Partial<InteractiveState>) => {
     setInteractiveState((prev) => ({ ...prev, ...partial }));
   }, []);
 
-  const handleHudUpdate = useCallback((nextHud: HudSnapshot, nextDarken: number) => {
+  const handleHudUpdate = useCallback((nextHud: HudSnapshot) => {
     setHud(nextHud);
-    setMacroDarken(nextDarken);
   }, []);
 
   const handleSeek = useCallback((timeSec: number) => {
@@ -50,7 +48,7 @@ export const StudioPage: React.FC = () => {
 
   const handleResetShape = useCallback(() => {
     engineRef.current?.resetSandboxShape();
-    setInteractiveState((prev) => ({ ...prev, sandboxTipSteer: 0 }));
+    setInteractiveState((prev) => ({ ...prev, sandboxTipSteer: 0, sandboxTool: 'none' }));
   }, []);
 
   const handleExportVideo = useCallback(
@@ -92,11 +90,11 @@ export const StudioPage: React.FC = () => {
             ? { ...prev, isPlaying: !prev.isPlaying }
             : { ...prev, sandboxRigid: !prev.sandboxRigid }
         );
-      } else if (e.key >= '1' && e.key <= '8') {
+      } else if (e.key >= '1' && e.key <= '4') {
         const beat = STORY_BEATS[parseInt(e.key, 10) - 1];
         if (beat) {
           setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: true }));
-          engineRef.current?.seekTo(beat.start + 0.15);
+          engineRef.current?.seekTo(beat.start + 0.12);
         }
       }
     };
@@ -113,8 +111,8 @@ export const StudioPage: React.FC = () => {
           <div>
             <h1>3D Animation Studio</h1>
             <p className="lead" style={{ fontSize: 15 }}>
-              Press <kbd className="kbd-chip">Space</kbd> to pause or lock stiffness, or export a
-              1080p video loop.
+              Press <kbd className="kbd-chip">Space</kbd> to pause or freeze rigid,{' '}
+              <kbd className="kbd-chip">1–4</kbd> to jump steps, or export a 1080p video loop.
             </p>
           </div>
 
@@ -144,10 +142,10 @@ export const StudioPage: React.FC = () => {
               aspect={aspect}
               interactiveState={interactiveState}
               hud={hud}
-              macroDarken={macroDarken}
               exportProgress={exportProgress}
               engineRef={engineRef}
               onHudUpdate={handleHudUpdate}
+              onInteractiveSync={updateInteractive}
               showProgressBar
             />
           </div>

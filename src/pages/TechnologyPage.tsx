@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { DexterousEngine } from '../scene/DexterousEngine';
-import { HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
+import { ActiveTool, HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
 import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
 import {
@@ -12,13 +12,15 @@ import {
 } from '../data/siteContent';
 
 const INITIAL_HUD: HudSnapshot = {
-  time: 3.1,
-  beat: STORY_BEATS[0],
+  time: 5.9,
+  beat: STORY_BEATS[1],
   badgeState: 'soft',
   badgeProgress: 0,
   captionOpacity: 1,
   toolLabel: null,
   mode: 'cinema',
+  callouts: [],
+  rigidBounceHint: false,
 };
 
 export const TechnologyPage: React.FC = () => {
@@ -28,18 +30,18 @@ export const TechnologyPage: React.FC = () => {
     mode: 'cinema',
     isPlaying: false,
     sandboxRigid: false,
-    sandboxXray: false,
-    sandboxLed: false,
     sandboxTool: 'none',
     sandboxTipSteer: 0,
     cameraPreset: 'auto',
   });
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
-  const [macroDarken, setMacroDarken] = useState(0);
 
-  const handleHudUpdate = useCallback((nextHud: HudSnapshot, nextDarken: number) => {
+  const handleHudUpdate = useCallback((nextHud: HudSnapshot) => {
     setHud(nextHud);
-    setMacroDarken(nextDarken);
+  }, []);
+
+  const handleInteractiveSync = useCallback((partial: Partial<InteractiveState>) => {
+    setInteractiveState((prev) => ({ ...prev, ...partial }));
   }, []);
 
   useEffect(() => {
@@ -73,6 +75,14 @@ export const TechnologyPage: React.FC = () => {
 
   const toggleRigid = useCallback(() => {
     setInteractiveState((prev) => ({ ...prev, sandboxRigid: !prev.sandboxRigid }));
+  }, []);
+
+  const handleTipSteerChange = useCallback((val: number) => {
+    setInteractiveState((prev) => ({ ...prev, sandboxTipSteer: val }));
+  }, []);
+
+  const handleToggleTool = useCallback((tool: ActiveTool) => {
+    setInteractiveState((prev) => ({ ...prev, sandboxTool: tool }));
   }, []);
 
   return (
@@ -152,13 +162,15 @@ export const TechnologyPage: React.FC = () => {
                 aspect="1:1"
                 interactiveState={interactiveState}
                 hud={hud}
-                macroDarken={macroDarken}
                 exportProgress={null}
                 engineRef={engineRef}
                 onHudUpdate={handleHudUpdate}
+                onInteractiveSync={handleInteractiveSync}
                 inlineControls={{
                   onToggleMode: toggleMode,
                   onToggleRigid: toggleRigid,
+                  onTipSteerChange: handleTipSteerChange,
+                  onToggleTool: handleToggleTool,
                 }}
               />
             </div>

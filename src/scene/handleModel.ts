@@ -1,503 +1,398 @@
 import * as THREE from 'three';
-import { createBrushedMetalMaps, createKnurlBumpMap } from './studioEnv';
 
 export interface EndoscopeHandleAPI {
   group: THREE.Group;
-  portMouthLocal: THREE.Vector3;
-  portDirLocal: THREE.Vector3;
-  portJunctionLocal: THREE.Vector3;
+  knobHitMesh: THREE.Mesh;
+  triggerHitMesh: THREE.Mesh;
+  knobAnchorLocal: THREE.Vector3;
+  triggerAnchorLocal: THREE.Vector3;
   setTriggerPull: (amount: number) => void; // 0 = open, 1 = squeezed flush
-  setDialAngle: (radians: number) => void;
+  setDialAngle: (radians: number) => void; // positive = bends tip right (clockwise dial)
   setStatusColor: (rigidMix: number, pulseIntensity: number) => void;
-  setXray: (amount: number) => void; // 0 = solid, 1 = translucent cutaway
+  setKnobCue: (intensity: number, time: number) => void;
+  setTriggerCue: (intensity: number, time: number) => void;
   dispose: () => void;
 }
 
 /**
- * Builds an industrial-design-grade 3D Variable Stiffness ENTscope handle
- * echoing the iconic silhouette from Dexterous Endoscopes' wire animation:
- * - Knurled brushed titanium steering dial at top
- * - 360-degree status LED indicator collar (coral <-> surgical sapphire)
- * - Sculpted ergonomic pearl-matte housing with chamfered dark navy inlays
- * - CNC-machined D-loop stiffness trigger on dual stainless slide pins
- * - Angled Luer-style working-channel biopsy port on lower right (+X)
- * - Ribbed dark titanium & elastomer strain-relief collar at y = 0
+ * Builds a clean, minimalist conceptual 3D handle for the Variable Stiffness Endoscope.
+ * Deliberately iconic and uncluttered (no over-specific CAD ribs/ports) so the viewer
+ * instantaneously reads the two physical controls:
+ * 1. Front-facing rotary Steering Knob (clearly visible turning left/right from hero angle)
+ * 2. Sculptural side pivoting Squeeze Trigger (unmistakable inward squeeze travel)
  */
 export function createEndoscopeHandle(): EndoscopeHandleAPI {
   const group = new THREE.Group();
-  group.name = 'ENTscopeHandle';
+  group.name = 'ConceptualHandle';
 
-  const { roughnessMap: brushedRough, bumpMap: brushedBump } = createBrushedMetalMaps();
-  const knurlBump = createKnurlBumpMap();
-
-  // --- Shared Industrial Medical Materials ---
-  // 1. Matte Pearl-Titanium / Surgical Anodized Polymer Housing
+  // --- Clean Minimalist Swiss MedTech Materials ---
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#cfd8e4'),
-    metalness: 0.22,
-    roughness: 0.38,
-    roughnessMap: brushedRough,
-    bumpMap: brushedBump,
-    bumpScale: 0.003,
-    clearcoat: 0.28,
+    color: new THREE.Color('#e6ecf4'),
+    metalness: 0.08,
+    roughness: 0.34,
+    clearcoat: 0.24,
     clearcoatRoughness: 0.28,
-    transparent: true,
-    opacity: 1.0,
-    depthWrite: true,
   });
 
-  // Lower body shell that turns frosted translucent during X-Ray Working Channel beat
-  const lowerBodyMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#cfd8e4'),
-    metalness: 0.22,
-    roughness: 0.36,
-    roughnessMap: brushedRough,
-    bumpMap: brushedBump,
-    bumpScale: 0.003,
-    clearcoat: 0.34,
-    clearcoatRoughness: 0.24,
-    transparent: true,
-    opacity: 1.0,
-    depthWrite: true,
-  });
-
-  // 2. Machined Brushed Medical Titanium
-  const titaniumMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#9eacc0'),
-    metalness: 0.85,
-    roughness: 0.24,
-    roughnessMap: brushedRough,
-    bumpMap: brushedBump,
-    bumpScale: 0.0045,
-    clearcoat: 0.16,
-    clearcoatRoughness: 0.22,
-  });
-
-  // 3. Dark Anodized Surgical Navy Accent (#1B2845)
-  const darkNavyMat = new THREE.MeshPhysicalMaterial({
+  const slateMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#1c2c4a'),
-    metalness: 0.55,
-    roughness: 0.32,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.25,
+    metalness: 0.32,
+    roughness: 0.36,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.26,
   });
 
-  // 4. Matte Silicone Grip / Seal Elastomer
-  const elastomerMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#283650'),
-    metalness: 0.05,
-    roughness: 0.68,
-    clearcoat: 0.08,
+  const silverMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#c8d4e3'),
+    metalness: 0.72,
+    roughness: 0.24,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.2,
   });
 
-  // 5. Knurled Control Dial Titanium
-  const knurlMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#cfd8e4'),
-    metalness: 0.86,
-    roughness: 0.26,
-    bumpMap: knurlBump,
-    bumpScale: 0.018,
-  });
-
-  // 6. Status LED Ring Material
   const statusLedMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#ff6a5b'),
-    emissive: new THREE.Color('#ff5d4d'),
-    emissiveIntensity: 1.4,
-    roughness: 0.2,
+    color: new THREE.Color('#f05c4b'),
+    emissive: new THREE.Color('#f05c4b'),
+    emissiveIntensity: 1.15,
+    roughness: 0.22,
     metalness: 0.1,
   });
 
-  // 7. Chrome Trigger Guide Pins
-  const chromeMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#eef3f9'),
-    metalness: 0.96,
-    roughness: 0.1,
+  const knobAccentMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#f05c4b'),
+    emissive: new THREE.Color('#f05c4b'),
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
+    metalness: 0.1,
   });
 
-  // --- 1. Upper Sculpted Ergonomic Body (y = 1.02 .. 2.28) ---
-  const upperProfile: THREE.Vector2[] = [
-    new THREE.Vector2(0.152, 1.02),
-    new THREE.Vector2(0.165, 1.28),
-    new THREE.Vector2(0.184, 1.56),
-    new THREE.Vector2(0.194, 1.80),
-    new THREE.Vector2(0.188, 1.96),
-    new THREE.Vector2(0.164, 2.08),
-    new THREE.Vector2(0.156, 2.22),
-    new THREE.Vector2(0.145, 2.26),
-    new THREE.Vector2(0.0, 2.26),
-  ];
-  const upperGeo = new THREE.LatheGeometry(upperProfile, 48);
-  // Subtle ergonomic oval cross-section (slightly wider in X than Z)
-  upperGeo.scale(1.06, 1.0, 0.92);
-  const upperBody = new THREE.Mesh(upperGeo, bodyMat);
-  upperBody.castShadow = true;
-  upperBody.receiveShadow = true;
-  group.add(upperBody);
-
-  // --- 2. Lower Tapered Body (y = 0.24 .. 1.04) - supports X-Ray translucency ---
-  const lowerProfile: THREE.Vector2[] = [
-    new THREE.Vector2(0.098, 0.24),
-    new THREE.Vector2(0.114, 0.44),
-    new THREE.Vector2(0.132, 0.68),
-    new THREE.Vector2(0.146, 0.88),
-    new THREE.Vector2(0.153, 1.03),
-  ];
-  const lowerGeo = new THREE.LatheGeometry(lowerProfile, 48);
-  lowerGeo.scale(1.06, 1.0, 0.92);
-  const lowerBody = new THREE.Mesh(lowerGeo, lowerBodyMat);
-  lowerBody.castShadow = true;
-  lowerBody.receiveShadow = true;
-  group.add(lowerBody);
-
-  // Subtle machined titanium parting ring between upper & lower body
-  const midRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.156, 0.0085, 16, 48),
-    titaniumMat
-  );
-  midRing.rotation.x = Math.PI / 2;
-  midRing.scale.set(1.06, 0.92, 1.0);
-  midRing.position.y = 1.025;
-  group.add(midRing);
-
-  // --- 3. Sculpted Ergonomic Dark Navy Grip Spine (-X side inlay) ---
-  const gripShape = new THREE.Shape();
-  gripShape.moveTo(-0.04, 0);
-  gripShape.quadraticCurveTo(-0.06, 0.35, -0.045, 0.72);
-  gripShape.quadraticCurveTo(0, 0.78, 0.045, 0.72);
-  gripShape.quadraticCurveTo(0.06, 0.35, 0.04, 0);
-  gripShape.closePath();
-
-  const gripGeo = new THREE.ExtrudeGeometry(gripShape, {
-    depth: 0.035,
-    bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.012,
-    bevelSegments: 4,
+  const triggerAccentMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#3b7aff'),
+    emissive: new THREE.Color('#3b7aff'),
+    emissiveIntensity: 0.0,
+    roughness: 0.22,
+    metalness: 0.15,
   });
-  gripGeo.center();
-  const gripInlay = new THREE.Mesh(gripGeo, elastomerMat);
-  gripInlay.position.set(-0.184, 1.58, 0);
-  gripInlay.rotation.y = Math.PI / 2;
-  gripInlay.rotation.z = -0.06;
-  group.add(gripInlay);
 
-  // Precision tactile ribs on the front/back faces of the handle
-  for (let i = 0; i < 4; i++) {
-    const rib = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.007, 0.075, 6, 12),
-      darkNavyMat
-    );
-    rib.rotation.z = Math.PI / 2;
-    rib.position.set(-0.03, 1.24 + i * 0.068, 0.166 - i * 0.002);
-    group.add(rib);
+  // --- 1. Sculptural Minimalist Handle Body (y = 0.12 .. 1.62) ---
+  const bodyProfile: THREE.Vector2[] = [
+    new THREE.Vector2(0.118, 0.12),
+    new THREE.Vector2(0.142, 0.30),
+    new THREE.Vector2(0.172, 0.58),
+    new THREE.Vector2(0.194, 0.92),
+    new THREE.Vector2(0.196, 1.24),
+    new THREE.Vector2(0.186, 1.44),
+    new THREE.Vector2(0.168, 1.54),
+    new THREE.Vector2(0.118, 1.60),
+    new THREE.Vector2(0.0, 1.62),
+  ];
+  const bodyGeo = new THREE.LatheGeometry(bodyProfile, 52);
+  bodyGeo.scale(1.06, 1.0, 0.90);
+  const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
+  group.add(bodyMesh);
 
-    const ribBack = rib.clone();
-    ribBack.position.z = -rib.position.z;
-    group.add(ribBack);
-  }
+  // Smooth tapered base collar seamlessly joining shaft (SHAFT_RADIUS = 0.064)
+  const collarProfile: THREE.Vector2[] = [
+    new THREE.Vector2(0.066, -0.02),
+    new THREE.Vector2(0.076, 0.02),
+    new THREE.Vector2(0.102, 0.08),
+    new THREE.Vector2(0.124, 0.14),
+    new THREE.Vector2(0.120, 0.16),
+  ];
+  const collarGeo = new THREE.LatheGeometry(collarProfile, 44);
+  collarGeo.scale(1.04, 1.0, 0.94);
+  const collarMesh = new THREE.Mesh(collarGeo, slateMat);
+  collarMesh.castShadow = true;
+  group.add(collarMesh);
 
-  // --- 4. 360-Degree Status LED Ring & Upper Titanium Collar (y = 2.08..2.32) ---
-  const collarRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.168, 0.175, 0.06, 48),
-    darkNavyMat
-  );
-  collarRing.scale.set(1.04, 1.0, 0.94);
-  collarRing.position.y = 2.12;
-  group.add(collarRing);
-
+  // --- 2. Clean 360-Degree Status Ring (Soft Coral <-> Rigid Cobalt) ---
   const ledTorus = new THREE.Mesh(
-    new THREE.TorusGeometry(0.162, 0.0125, 16, 64),
+    new THREE.TorusGeometry(0.186, 0.0135, 16, 64),
     statusLedMat
   );
   ledTorus.rotation.x = Math.PI / 2;
-  ledTorus.scale.set(1.04, 0.94, 1.0);
-  ledTorus.position.y = 2.155;
+  ledTorus.scale.set(1.06, 0.90, 1.0);
+  ledTorus.position.y = 1.43;
   group.add(ledTorus);
 
-  // --- 5. Top Knurled Steering Control Cap (rotates in Beat 2) ---
+  // --- 3. Front-Facing Rotary Steering Knob (y = 1.12, +Z face) ---
+  const knobPos = new THREE.Vector3(0, 1.12, 0.165);
+
+  // Recessed dark bezel ring flush on front of handle
+  const knobBezel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.162, 0.168, 0.056, 48),
+    slateMat
+  );
+  knobBezel.rotation.x = Math.PI / 2;
+  knobBezel.position.set(knobPos.x, knobPos.y, knobPos.z - 0.008);
+  group.add(knobBezel);
+
+  // Rotating knob assembly (rotates around local Z so turning is 100% readable from front!)
   const dialGroup = new THREE.Group();
-  dialGroup.position.y = 2.26;
+  dialGroup.position.set(knobPos.x, knobPos.y, knobPos.z + 0.022);
   group.add(dialGroup);
 
-  // Neck flange
-  const dialNeck = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.125, 0.142, 0.08, 40),
-    titaniumMat
+  const dialWheel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.142, 0.148, 0.056, 48),
+    silverMat
   );
-  dialNeck.position.y = 0.04;
-  dialGroup.add(dialNeck);
+  dialWheel.rotation.x = Math.PI / 2;
+  dialWheel.castShadow = true;
+  dialGroup.add(dialWheel);
 
-  // Knurled main steering wheel cylinder
-  const dialMain = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.178, 0.178, 0.18, 56, 1, false),
-    knurlMat
+  // Chamfered outer rim ring on knob
+  const dialRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.142, 0.008, 12, 48),
+    bodyMat
   );
-  dialMain.position.y = 0.17;
-  dialGroup.add(dialMain);
+  dialRim.position.z = 0.026;
+  dialGroup.add(dialRim);
 
-  // Chamfered brushed top cap
-  const dialTopProfile = [
-    new THREE.Vector2(0.178, 0.26),
-    new THREE.Vector2(0.162, 0.295),
-    new THREE.Vector2(0.11, 0.305),
-    new THREE.Vector2(0.102, 0.292),
-    new THREE.Vector2(0.0, 0.292),
-  ];
-  const dialTop = new THREE.Mesh(
-    new THREE.LatheGeometry(dialTopProfile, 48),
-    titaniumMat
-  );
-  dialGroup.add(dialTop);
+  // Bold sculpted thumb pointer bar across knob face (immediately shows angle!)
+  const barShape = new THREE.Shape();
+  const bw = 0.028;
+  const bh = 0.105;
+  barShape.absarc(0, bh - bw, bw, 0, Math.PI, false);
+  barShape.absarc(0, -bh + bw, bw, Math.PI, Math.PI * 2, false);
+  barShape.closePath();
 
-  // Recessed dark navy optical cap center + alignment marker dot
-  const dialCenter = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.095, 0.095, 0.015, 36),
-    darkNavyMat
-  );
-  dialCenter.position.y = 0.292;
-  dialGroup.add(dialCenter);
-
-  const indexMarker = new THREE.Mesh(
-    new THREE.SphereGeometry(0.015, 14, 14),
-    statusLedMat
-  );
-  indexMarker.position.set(0.128, 0.298, 0);
-  dialGroup.add(indexMarker);
-
-  // --- 6. CNC-Machined D-Loop Stiffness Trigger (+X side, y = 1.46..2.02) ---
-  // Stationary milled dark recessed trigger slot housing on the right side of the handle
-  const pocketHousing = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.052, 0.44, 8, 18),
-    darkNavyMat
-  );
-  pocketHousing.scale.set(0.65, 1.0, 1.12);
-  pocketHousing.position.set(0.175, 1.73, 0);
-  group.add(pocketHousing);
-
-  // Moving trigger assembly
-  const triggerGroup = new THREE.Group();
-  const triggerOpenX = 0.195;
-  const triggerClosedX = 0.082;
-  triggerGroup.position.set(triggerOpenX, 1.73, 0);
-  group.add(triggerGroup);
-
-  // Sleek contoured D-loop outline via ExtrudeGeometry with rounded bevels
-  const outerW = 0.245;
-  const outerH = 0.46;
-  const outerR = 0.095;
-  const triggerShape = new THREE.Shape();
-  triggerShape.moveTo(0, -outerH / 2);
-  triggerShape.lineTo(outerW - outerR, -outerH / 2);
-  triggerShape.absarc(outerW - outerR, -outerH / 2 + outerR, outerR, -Math.PI / 2, 0, false);
-  triggerShape.lineTo(outerW, outerH / 2 - outerR);
-  triggerShape.absarc(outerW - outerR, outerH / 2 - outerR, outerR, 0, Math.PI / 2, false);
-  triggerShape.lineTo(0, outerH / 2);
-  triggerShape.closePath();
-
-  const innerPath = new THREE.Path();
-  const padL = 0.052;
-  const padR = 0.052;
-  const padV = 0.058;
-  const inR = 0.052;
-  const x0 = padL;
-  const x1 = outerW - padR;
-  const y0 = -outerH / 2 + padV;
-  const y1 = outerH / 2 - padV;
-  innerPath.moveTo(x0, y0 + inR);
-  innerPath.absarc(x0 + inR, y0 + inR, inR, Math.PI, Math.PI * 1.5, false);
-  innerPath.lineTo(x1 - inR, y0);
-  innerPath.absarc(x1 - inR, y0 + inR, inR, -Math.PI / 2, 0, false);
-  innerPath.lineTo(x1, y1 - inR);
-  innerPath.absarc(x1 - inR, y1 - inR, inR, 0, Math.PI / 2, false);
-  innerPath.lineTo(x0 + inR, y1);
-  innerPath.absarc(x0 + inR, y1 - inR, inR, Math.PI / 2, Math.PI, false);
-  innerPath.closePath();
-  triggerShape.holes.push(innerPath);
-
-  const triggerGeo = new THREE.ExtrudeGeometry(triggerShape, {
-    depth: 0.054,
+  const barGeo = new THREE.ExtrudeGeometry(barShape, {
+    depth: 0.030,
     bevelEnabled: true,
-    bevelThickness: 0.018,
-    bevelSize: 0.015,
-    bevelSegments: 6,
-    curveSegments: 28,
+    bevelThickness: 0.008,
+    bevelSize: 0.006,
+    bevelSegments: 4,
+    curveSegments: 20,
   });
-  triggerGeo.translate(0, 0, -0.027);
+  const pointerBar = new THREE.Mesh(barGeo, slateMat);
+  pointerBar.position.z = 0.020;
+  pointerBar.castShadow = true;
+  dialGroup.add(pointerBar);
 
-  const triggerMesh = new THREE.Mesh(triggerGeo, titaniumMat);
-  triggerMesh.castShadow = true;
-  triggerGroup.add(triggerMesh);
-
-  // Subtle dark navy tactile finger pad on outer edge of trigger
-  const fingerPad = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.016, 0.21, 6, 14),
-    darkNavyMat
+  // Bright directional pointer dot at top end of bar
+  const pointerDot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.017, 0.017, 0.014, 24),
+    knobAccentMat
   );
-  fingerPad.position.set(outerW + 0.004, 0, 0);
-  triggerGroup.add(fingerPad);
+  pointerDot.rotation.x = Math.PI / 2;
+  pointerDot.position.set(0, 0.072, 0.054);
+  dialGroup.add(pointerDot);
 
-  // Dual polished stainless slide guide pins connecting trigger into handle body
-  const pinGeo = new THREE.CylinderGeometry(0.017, 0.017, 0.24, 18);
-  pinGeo.rotateZ(Math.PI / 2);
-  const topPin = new THREE.Mesh(pinGeo, chromeMat);
-  topPin.position.set(-0.09, 0.165, 0);
-  triggerGroup.add(topPin);
-
-  const botPin = new THREE.Mesh(pinGeo, chromeMat);
-  botPin.position.set(-0.09, -0.165, 0);
-  triggerGroup.add(botPin);
-
-  // --- 7. Angled Working-Channel Biopsy Port (lower +X side) ---
-  const portJunctionLocal = new THREE.Vector3(0.0, 0.56, 0.0);
-  const portDirLocal = new THREE.Vector3(0.62, 0.785, 0.0).normalize();
-  const portLength = 0.45;
-  const portMouthLocal = portJunctionLocal.clone().addScaledVector(portDirLocal, portLength);
-
-  const portGroup = new THREE.Group();
-  portGroup.position.copy(portJunctionLocal);
-  portGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), portDirLocal);
-  group.add(portGroup);
-
-  // Tapered boss emerging cleanly from lower body
-  const portStem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.056, 0.072, 0.34, 32),
-    titaniumMat
+  // Generous invisible hit sphere for direct 3D interaction on the knob
+  const knobHitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 16, 16),
+    new THREE.MeshBasicMaterial({ visible: false })
   );
-  portStem.position.y = 0.23;
-  portGroup.add(portStem);
+  knobHitMesh.position.z = 0.02;
+  dialGroup.add(knobHitMesh);
 
-  // Luer-lock machined lip collar
-  const portLip = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.068, 0.062, 0.055, 32),
-    darkNavyMat
-  );
-  portLip.position.y = 0.41;
-  portGroup.add(portLip);
+  // --- 3B. Floating 3D Rotation Arc Cue around Knob (visible in Step 2) ---
+  const knobCueGroup = new THREE.Group();
+  knobCueGroup.position.set(knobPos.x, knobPos.y, knobPos.z + 0.068);
+  knobCueGroup.visible = false;
+  group.add(knobCueGroup);
 
-  // Silicone hemostatic valve cap with dark recessed entry bore
-  const portCap = new THREE.Mesh(
-    new THREE.TorusGeometry(0.044, 0.018, 16, 32),
-    elastomerMat
-  );
-  portCap.rotation.x = Math.PI / 2;
-  portCap.position.y = 0.445;
-  portGroup.add(portCap);
-
-  const portBore = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.032, 0.032, 0.04, 24),
-    new THREE.MeshBasicMaterial({ color: '#09101d' })
-  );
-  portBore.position.y = 0.435;
-  portGroup.add(portBore);
-
-  // Subtle glowing emerald accent ring around port lip to cue working channel
-  const portAccentRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.057, 0.0055, 12, 32),
-    new THREE.MeshStandardMaterial({
-      color: '#19d8a2',
-      emissive: '#10c994',
-      emissiveIntensity: 0.45,
-      roughness: 0.25,
-    })
-  );
-  portAccentRing.rotation.x = Math.PI / 2;
-  portAccentRing.position.y = 0.382;
-  portGroup.add(portAccentRing);
-
-  // --- 8. Tapered Strain-Relief Collar & Ribbed Boot (y = -0.06 .. 0.26) ---
-  const bootBase = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.102, 0.082, 0.16, 36),
-    darkNavyMat
-  );
-  bootBase.position.y = 0.17;
-  group.add(bootBase);
-
-  // Precision titanium collet nut
-  const collet = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.086, 0.074, 0.075, 36),
-    titaniumMat
-  );
-  collet.position.y = 0.065;
-  group.add(collet);
-
-  // Three micro flex-relief elastomer ribs transitioning seamlessly into shaft radius (0.048)
-  const ribRadii = [0.067, 0.060, 0.054];
-  ribRadii.forEach((r, idx) => {
-    const flexRib = new THREE.Mesh(
-      new THREE.TorusGeometry(r, 0.008, 12, 32),
-      elastomerMat
-    );
-    flexRib.rotation.x = Math.PI / 2;
-    flexRib.position.y = 0.022 - idx * 0.024;
-    group.add(flexRib);
-  });
-
-  // Internal hollow guide tube inside lower handle (visible when X-Ray mode activates!)
-  const internalCurve = new THREE.CatmullRomCurve3([
-    portMouthLocal.clone(),
-    portJunctionLocal.clone().add(new THREE.Vector3(0.04, 0.04, 0)),
-    new THREE.Vector3(0.015, 0.36, 0),
-    new THREE.Vector3(0.0, 0.0, 0),
-  ]);
-  const internalGuideMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#7ca3d4'),
-    roughness: 0.2,
-    metalness: 0.1,
+  const knobCueMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#dc4c3e'),
     transparent: true,
-    opacity: 0.0,
+    opacity: 0,
     depthWrite: false,
   });
-  const internalGuide = new THREE.Mesh(
-    new THREE.TubeGeometry(internalCurve, 28, 0.029, 14, false),
-    internalGuideMat
-  );
-  group.add(internalGuide);
 
-  // --- Reusable Color Instances ---
-  const softLedCol = new THREE.Color('#ff5d4c');
-  const rigidLedCol = new THREE.Color('#3b7aff');
-  const pulseLedCol = new THREE.Color('#d8f0ff');
+  const arcRadius = 0.232;
+  const arcSpan = Math.PI * 0.46;
+  // Upper-right clockwise arc
+  const rightArc = new THREE.Mesh(
+    new THREE.TorusGeometry(arcRadius, 0.011, 10, 28, arcSpan),
+    knobCueMat
+  );
+  rightArc.rotation.z = Math.PI * 0.5 - arcSpan - 0.14;
+  knobCueGroup.add(rightArc);
+
+  const arrowConeGeo = new THREE.ConeGeometry(0.028, 0.062, 12);
+  const rightArrow = new THREE.Mesh(arrowConeGeo, knobCueMat);
+  const rEndAngle = Math.PI * 0.5 - arcSpan - 0.14;
+  rightArrow.position.set(Math.cos(rEndAngle) * arcRadius, Math.sin(rEndAngle) * arcRadius, 0);
+  // Tangent clockwise at angle a is (sin a, -cos a)
+  rightArrow.rotation.z = rEndAngle - Math.PI;
+  knobCueGroup.add(rightArrow);
+
+  // Upper-left counter-clockwise arc
+  const leftArc = new THREE.Mesh(
+    new THREE.TorusGeometry(arcRadius, 0.011, 10, 28, arcSpan),
+    knobCueMat
+  );
+  leftArc.rotation.z = Math.PI * 0.5 + 0.14;
+  knobCueGroup.add(leftArc);
+
+  const leftArrow = new THREE.Mesh(arrowConeGeo, knobCueMat);
+  const lEndAngle = Math.PI * 0.5 + 0.14 + arcSpan;
+  leftArrow.position.set(Math.cos(lEndAngle) * arcRadius, Math.sin(lEndAngle) * arcRadius, 0);
+  // Tangent CCW at angle a is (-sin a, cos a)
+  leftArrow.rotation.z = lEndAngle;
+  knobCueGroup.add(leftArrow);
+
+  // --- 4. Unmistakable Side Pivoting Squeeze Trigger (+X side, hinged at y = 0.98) ---
+  // Recessed trigger slot on the +X side of handle
+  const slotPocket = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.046, 0.44, 8, 18),
+    slateMat
+  );
+  slotPocket.scale.set(0.65, 1.0, 1.05);
+  slotPocket.position.set(0.176, 0.72, 0);
+  group.add(slotPocket);
+
+  // Pivoting trigger lever assembly
+  const triggerGroup = new THREE.Group();
+  const triggerPivotPos = new THREE.Vector3(0.168, 0.98, 0);
+  triggerGroup.position.copy(triggerPivotPos);
+  const TRIGGER_OPEN_RAD = 0.58;   // ~33° wide open, unmistakably ready to pull
+  const TRIGGER_CLOSED_RAD = 0.04; // cleanly squeezed flush against grip
+  triggerGroup.rotation.z = TRIGGER_OPEN_RAD;
+  group.add(triggerGroup);
+
+  // Clean sculpted trigger lever extending downward from hinge (0 .. -0.52)
+  const leverShape = new THREE.Shape();
+  leverShape.moveTo(-0.02, 0.02);
+  leverShape.lineTo(0.055, 0.01);
+  leverShape.quadraticCurveTo(0.085, -0.22, 0.068, -0.48);
+  leverShape.quadraticCurveTo(0.045, -0.535, 0.005, -0.52);
+  leverShape.quadraticCurveTo(-0.025, -0.50, -0.020, -0.45);
+  leverShape.lineTo(-0.02, 0.02);
+  leverShape.closePath();
+
+  const leverGeo = new THREE.ExtrudeGeometry(leverShape, {
+    depth: 0.064,
+    bevelEnabled: true,
+    bevelThickness: 0.014,
+    bevelSize: 0.012,
+    bevelSegments: 5,
+    curveSegments: 20,
+  });
+  leverGeo.translate(0, 0, -0.032);
+
+  const leverMesh = new THREE.Mesh(leverGeo, silverMat);
+  leverMesh.castShadow = true;
+  triggerGroup.add(leverMesh);
+
+  // Clean dark tactile pad + cobalt glow bar along outer finger edge of trigger
+  const triggerPad = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.016, 0.34, 8, 16),
+    slateMat
+  );
+  triggerPad.position.set(0.072, -0.25, 0);
+  triggerPad.rotation.z = -0.03;
+  triggerGroup.add(triggerPad);
+
+  const triggerGlowBar = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.0085, 0.28, 6, 12),
+    triggerAccentMat
+  );
+  triggerGlowBar.position.set(0.086, -0.25, 0);
+  triggerGlowBar.rotation.z = -0.03;
+  triggerGroup.add(triggerGlowBar);
+
+  // Generous invisible hit box so user can click the 3D trigger directly in Sandbox mode
+  const triggerHitMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.62, 0.26),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  triggerHitMesh.position.set(0.06, -0.26, 0);
+  triggerGroup.add(triggerHitMesh);
+
+  // --- 4B. Floating 3D Inward Squeeze Cue beside Trigger (visible in Step 3) ---
+  const triggerCueGroup = new THREE.Group();
+  const triggerCueBaseX = 0.56;
+  triggerCueGroup.position.set(triggerCueBaseX, 0.68, 0.04);
+  triggerCueGroup.visible = false;
+  group.add(triggerCueGroup);
+
+  const triggerCueMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#2850a7'),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+
+  // Two crisp nested inward chevrons ("<<") pointing -X toward handle
+  const makeChevron = (offsetX: number) => {
+    const g = new THREE.Group();
+    g.position.x = offsetX;
+    const armGeo = new THREE.CapsuleGeometry(0.0115, 0.082, 4, 10);
+    const upperArm = new THREE.Mesh(armGeo, triggerCueMat);
+    upperArm.position.set(0.028, 0.031, 0);
+    upperArm.rotation.z = -Math.PI / 4;
+    const lowerArm = new THREE.Mesh(armGeo, triggerCueMat);
+    lowerArm.position.set(0.028, -0.031, 0);
+    lowerArm.rotation.z = Math.PI / 4;
+    g.add(upperArm, lowerArm);
+    return g;
+  };
+  triggerCueGroup.add(makeChevron(0), makeChevron(0.065));
+
+  // Anchor points for crisp 3D-projected minimal HUD callouts
+  const knobAnchorLocal = new THREE.Vector3(-0.24, 1.32, 0.20);
+  const triggerAnchorLocal = new THREE.Vector3(0.56, 0.78, 0.04);
+
+  // Reusable colors
+  const softCol = new THREE.Color('#f05c4b');
+  const rigidCol = new THREE.Color('#2f75ff');
+  const pulseCol = new THREE.Color('#cce6ff');
   const tmpCol = new THREE.Color();
 
   return {
     group,
-    portMouthLocal,
-    portDirLocal,
-    portJunctionLocal,
+    knobHitMesh,
+    triggerHitMesh,
+    knobAnchorLocal,
+    triggerAnchorLocal,
 
     setTriggerPull(amount: number) {
       const clamped = THREE.MathUtils.clamp(amount, 0, 1);
-      triggerGroup.position.x = THREE.MathUtils.lerp(triggerOpenX, triggerClosedX, clamped);
+      triggerGroup.rotation.z = THREE.MathUtils.lerp(TRIGGER_OPEN_RAD, TRIGGER_CLOSED_RAD, clamped);
+      triggerAccentMat.emissiveIntensity = clamped * 1.9;
     },
 
     setDialAngle(radians: number) {
-      dialGroup.rotation.y = radians;
+      // Negative Z rotation turns front-facing dial clockwise (+X right) so knob matches tip bend!
+      dialGroup.rotation.z = -radians;
     },
 
     setStatusColor(rigidMix: number, pulseIntensity: number) {
-      tmpCol.copy(softLedCol).lerp(rigidLedCol, THREE.MathUtils.clamp(rigidMix, 0, 1));
+      const m = THREE.MathUtils.clamp(rigidMix, 0, 1);
+      tmpCol.copy(softCol).lerp(rigidCol, m);
       if (pulseIntensity > 0.001) {
-        tmpCol.lerp(pulseLedCol, THREE.MathUtils.clamp(pulseIntensity * 0.75, 0, 1));
+        tmpCol.lerp(pulseCol, THREE.MathUtils.clamp(pulseIntensity * 0.72, 0, 1));
       }
       statusLedMat.color.copy(tmpCol);
       statusLedMat.emissive.copy(tmpCol);
-      statusLedMat.emissiveIntensity = 1.2 + pulseIntensity * 1.8;
+      statusLedMat.emissiveIntensity = 1.15 + pulseIntensity * 1.6;
+
+      knobAccentMat.color.copy(tmpCol);
+      knobAccentMat.emissive.copy(tmpCol);
+      knobAccentMat.emissiveIntensity = 0.55 + pulseIntensity * 0.9;
     },
 
-    setXray(amount: number) {
-      const x = THREE.MathUtils.clamp(amount, 0, 1);
-      lowerBodyMat.opacity = THREE.MathUtils.lerp(1.0, 0.22, x);
-      lowerBodyMat.depthWrite = x < 0.15;
-      internalGuideMat.opacity = x * 0.35;
-      const portMat = portAccentRing.material as THREE.MeshStandardMaterial;
-      portMat.emissiveIntensity = 0.45 + x * 1.6;
+    setKnobCue(intensity: number, time: number) {
+      const v = THREE.MathUtils.clamp(intensity, 0, 1);
+      knobCueGroup.visible = v > 0.01;
+      if (!knobCueGroup.visible) return;
+      knobCueMat.opacity = v * (0.68 + 0.16 * Math.sin(time * 5.0));
+      knobCueGroup.scale.setScalar(0.95 + 0.05 * Math.sin(time * 4.0));
+    },
+
+    setTriggerCue(intensity: number, time: number) {
+      const v = THREE.MathUtils.clamp(intensity, 0, 1);
+      triggerCueGroup.visible = v > 0.01;
+      if (!triggerCueGroup.visible) return;
+      const bounce = Math.sin(time * 7.5) * 0.032;
+      triggerCueGroup.position.x = triggerCueBaseX - 0.04 + bounce;
+      triggerCueMat.opacity = v * 0.85;
     },
 
     dispose() {
-      brushedRough.dispose();
-      brushedBump.dispose();
-      knurlBump.dispose();
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();

@@ -8,28 +8,36 @@ export interface DirectedFrame {
   dialAngle: number;
   statusRigidMix: number;
   statusPulse: number;
-  shaftControlPoints: THREE.Vector3[];
+  knobCue: number;
+  triggerCue: number;
+  bodyControlPoints: THREE.Vector3[];
+  tipBendAngle: number;
+  tipHighlight: number;
+  flexCue: number;
+  tipArcCue: number;
+  rigidProofCue: number;
+  rigidNudgePhase: number;
   lockWave: number;
   rigidBase: number;
   isUnlocking: boolean;
-  xray: number;
-  toolInsertProgress: number;
-  ledIntensity: number;
   activeTool: ActiveTool;
   toolExtend: number;
-  toolAction: number;
-  probeVisible: number;
-  probeLocalPos: THREE.Vector3;
-  probePushDir: THREE.Vector3;
-  stabilityHalo: number;
+  jawOpen: number;
+  targetVisible: number;
+  targetPinch: number;
   backdropRigidMix: number;
-  macroDarken: number;
-  cameraMode: 'world' | 'macroTip';
   cameraPos: THREE.Vector3;
   cameraTarget: THREE.Vector3;
-  macroBlend: number;
-  macroSideAngle: number;
-  macroDist: number;
+  treatCameraBlend: number;
+  // Active callout visibilities (projected to 2D inside DexterousEngine)
+  calloutWeights: {
+    flexBody: number;
+    knob: number;
+    bendTip: number;
+    trigger: number;
+    frozen: number;
+    treat: number;
+  };
   hud: HudSnapshot;
 }
 
@@ -47,11 +55,6 @@ function easeOutQuint(x: number): number {
   return 1 - Math.pow(1 - t, 5);
 }
 
-function easeInOutQuint(x: number): number {
-  const t = clamp01(x);
-  return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
-}
-
 function ramp(t: number, t0: number, t1: number): number {
   if (t1 <= t0) return t >= t1 ? 1 : 0;
   return easeInOutCubic((t - t0) / (t1 - t0));
@@ -64,237 +67,166 @@ function bell(t: number, start: number, peakIn: number, peakOut: number, end: nu
   return 1;
 }
 
+// Three distinct conceptual body shapes (5 control points, constant ~1.92 arc length)
+const POSE_RELAXED = [
+  new THREE.Vector3(0.0, 0.0, 0.0),
+  new THREE.Vector3(0.0, -0.46, 0.0),
+  new THREE.Vector3(-0.04, -0.94, 0.01),
+  new THREE.Vector3(-0.02, -1.43, 0.02),
+  new THREE.Vector3(0.04, -1.91, 0.01),
+];
+
+const POSE_LEFT_ARC = [
+  new THREE.Vector3(0.0, 0.0, 0.0),
+  new THREE.Vector3(-0.05, -0.46, 0.0),
+  new THREE.Vector3(-0.42, -0.86, 0.03),
+  new THREE.Vector3(-0.62, -1.32, 0.05),
+  new THREE.Vector3(-0.34, -1.78, 0.03),
+];
+
+const POSE_TREAT_CURVE = [
+  new THREE.Vector3(0.0, 0.0, 0.0),
+  new THREE.Vector3(0.05, -0.46, 0.0),
+  new THREE.Vector3(0.42, -0.86, 0.03),
+  new THREE.Vector3(0.58, -1.33, 0.04),
+  new THREE.Vector3(0.24, -1.77, 0.02),
+];
+
 /**
- * Computes a deterministic, frame-exact state for any time t in [0, TOTAL_DURATION).
- * Asymmetrical Swiss editorial framing places the ENTscope hero cleanly in the left/center
- * third so top-right typography ALWAYS sits over pristine negative space with ZERO collision.
+ * Deterministic 16-second 4-step choreography that communicates the full core story
+ * with zero camera crops breaking cause-and-effect:
+ *   1. Flexible body changes shape (0.0 - 3.8s)
+ *   2. Knob bends the tip — both knob & tip visible together (3.8 - 7.4s)
+ *   3. Trigger freezes it rigid — both trigger & full shaft visible together (7.4 - 10.8s)
+ *   4. Perform steady treatment on target + smooth release to soft (10.8 - 16.0s)
  */
 export function evaluateCinemaFrame(rawTime: number): DirectedFrame {
   const t = ((rawTime % TOTAL_DURATION) + TOTAL_DURATION) % TOTAL_DURATION;
-
-  // --- 1. Handle Pose & Motion (Shifted left-of-center for clean Swiss editorial framing!) ---
-  const heroPos = new THREE.Vector3(-0.78, 0.28, 0.0);
-  const heroRot = new THREE.Euler(0.05, -0.22, -0.14);
-
-  const devicePos = heroPos.clone();
-  const deviceRot = heroRot.clone();
-
   const loopPhase = (t / TOTAL_DURATION) * Math.PI * 2;
-  devicePos.y += Math.sin(loopPhase * 2) * 0.035;
-  deviceRot.x += Math.sin(loopPhase * 2) * 0.018;
 
-  // Beat 0 (0.0 - 4.4): Subtle compliant sway showcase
-  const swayWindow = bell(t, 0.1, 0.6, 2.2, 3.2);
-  deviceRot.z += Math.sin(t * 2.4) * 0.07 * swayWindow;
+  // --- 1. Diagonal Swiss Hero Framing (Handle Upper-Left -> Shaft/Tip Lower-Right) ---
+  // Rotating +0.52 rad (~30°) CCW around Z allows the camera to sit ~40% closer while
+  // keeping knob, trigger, full curved shaft, and bendable tip ALL simultaneously in frame!
+  const devicePos = new THREE.Vector3(-0.32, 0.44, 0.0);
+  const deviceRot = new THREE.Euler(0.04, 0.08, 0.52);
 
-  // Beat 3 (10.6 - 13.4): Deliberate 3D rigid showcase rotation!
-  const showcaseWindow = bell(t, 10.6, 11.2, 12.8, 13.5);
-  const showcaseAngle = Math.sin(((t - 10.6) / 2.8) * Math.PI * 2) * showcaseWindow;
-  deviceRot.z += showcaseAngle * 0.22;
-  deviceRot.y += Math.sin(((t - 10.6) / 2.8) * Math.PI) * 0.42 * showcaseWindow;
-  devicePos.x += showcaseAngle * 0.18;
+  // Subtle living breath only while soft; rock-solid stillness once frozen rigid!
+  const rigidMask = clamp01(ramp(t, 8.2, 9.1) - ramp(t, 14.55, 15.2));
+  const softBreath = 1 - rigidMask;
+  devicePos.y += Math.sin(loopPhase * 2) * 0.024 * softBreath;
+  deviceRot.z += Math.sin(loopPhase * 2) * 0.012 * softBreath;
 
-  // --- 2. Trigger Actuation & Stiffness Wave ---
-  const triggerLockIn = easeOutQuint((t - 8.25) / 0.6);
-  const triggerReleaseOut = easeInOutCubic((t - 23.95) / 0.48);
+  // --- 2. Step 1: Flexible Body Reshaping (0.0 -> 3.8s, relaxing at 14.8 -> 16.0s) ---
+  const toLeft = ramp(t, 0.25, 1.55);
+  const toCurve = ramp(t, 1.85, 3.45);
+  const relaxBack = ramp(t, 14.8, 15.9);
+
+  // Gentle organic compliance sway ONLY in soft state
+  const softSway = Math.sin(t * 2.8) * 0.032 * softBreath * (1 - bell(t, 3.8, 4.2, 7.2, 7.5));
+
+  const bodyControlPoints = POSE_RELAXED.map((pRelax, idx) => {
+    const p = pRelax.clone();
+    p.lerp(POSE_LEFT_ARC[idx], toLeft);
+    p.lerp(POSE_TREAT_CURVE[idx], toCurve);
+    p.lerp(POSE_RELAXED[idx], relaxBack);
+    if (idx >= 2) {
+      p.x += softSway * (idx / 4);
+    }
+    return p;
+  });
+
+  const flexCue = bell(t, 0.25, 0.7, 3.1, 3.65);
+
+  // --- 3. Step 2: Front-Facing Knob Bends Distal Tip (3.8 -> 7.4s) ---
+  // Main body holds completely still in POSE_TREAT_CURVE while ONLY knob & tip move in 1:1 lockstep!
+  const bendLeft = ramp(t, 4.05, 5.15);
+  const bendRight = ramp(t, 5.35, 6.85);
+  const tipReset = ramp(t, 14.85, 15.85);
+
+  const rawSteer = (-0.88 * bendLeft + 1.80 * bendRight) * (1 - tipReset); // sweeps -0.88 -> +0.92
+  const dialAngle = rawSteer * 1.05;     // unmistakable ±55° front-facing knob rotation
+  const tipBendAngle = rawSteer * 1.16;  // unmistakable ±62° screen-plane tip bend
+
+  const knobCue = bell(t, 3.85, 4.25, 6.85, 7.3);
+  const tipArcCue = bell(t, 3.9, 4.3, 6.85, 7.3);
+  const tipHighlight = bell(t, 3.9, 4.35, 6.9, 7.35);
+
+  // --- 4. Step 3: Trigger Pull & Stiffness Freeze Wave (7.4 -> 10.8s) ---
+  const triggerCue = bell(t, 7.4, 7.75, 8.2, 8.55);
+  const triggerLockIn = easeOutQuint((t - 7.9) / 0.55);
+  const triggerReleaseOut = easeInOutCubic((t - 14.5) / 0.45);
   const triggerPull = clamp01(triggerLockIn - triggerReleaseOut);
 
-  // Dramatic 1.55-second traveling stiffness-lock wave (8.80 -> 10.35)!
-  // At t = 9.5s, the wave is dead-center on the shaft: rigid dark navy above,
-  // electric sapphire ring in the middle, warm flexible coral below!
   let lockWave = -0.35;
   let rigidBase = 0.0;
   let isUnlocking = false;
   let statusPulse = 0.0;
 
-  if (t >= 8.80 && t <= 10.35) {
-    const w = (t - 8.80) / 1.55;
+  if (t >= 8.25 && t <= 9.35) {
+    // Crisp 1.1s luminous freeze wave sweeping cleanly down the entire curved shaft & tip
+    const w = (t - 8.25) / 1.1;
     lockWave = THREE.MathUtils.lerp(-0.12, 1.18, easeInOutCubic(w));
     rigidBase = w > 0.5 ? 1.0 : 0.0;
     isUnlocking = false;
     statusPulse = Math.sin(clamp01(w) * Math.PI);
-  } else if (t > 10.35 && t < 24.05) {
+  } else if (t > 9.35 && t < 14.6) {
     lockWave = 1.4;
     rigidBase = 1.0;
     isUnlocking = false;
-  } else if (t >= 24.05 && t <= 25.25) {
-    const w = (t - 24.05) / 1.2;
+  } else if (t >= 14.6 && t <= 15.5) {
+    const w = (t - 14.6) / 0.9;
     lockWave = THREE.MathUtils.lerp(-0.12, 1.18, easeInOutCubic(w));
     rigidBase = w > 0.5 ? 0.0 : 1.0;
     isUnlocking = true;
-    statusPulse = Math.sin(clamp01(w) * Math.PI) * 0.85;
-  } else {
-    lockWave = -0.35;
-    rigidBase = 0.0;
-    isUnlocking = false;
+    statusPulse = Math.sin(clamp01(w) * Math.PI) * 0.8;
   }
 
-  const badgeProgress = clamp01(ramp(t, 8.95, 9.55) - ramp(t, 24.05, 24.55));
+  const badgeProgress = clamp01(ramp(t, 8.35, 8.95) - ramp(t, 14.65, 15.1));
 
-  // --- 3. Steering Dial Angle (rotates during Beat 1) ---
-  const steerEngage = ramp(t, 4.45, 5.45);
-  const steerWiggle = bell(t, 4.6, 5.1, 6.7, 7.3) * Math.sin((t - 4.6) * 3.1) * 0.32;
-  const steerReset = ramp(t, 24.15, 25.35);
-  const dialAngle = (steerEngage * 1.45 + steerWiggle) * (1 - steerReset);
+  // Brief visual proof of rigidity right after wave completes (9.45 -> 10.65s):
+  // Subtle cobalt shield + side force arrow nudges locked tip with zero deflection!
+  const rigidProofCue = bell(t, 9.35, 9.65, 10.45, 10.8);
+  const rigidNudgePhase = t >= 9.6 && t <= 10.5 ? clamp01((t - 9.6) / 0.9) : 0;
 
-  // --- 4. Parametric 3D Shaft Control Points (Local Space) ---
-  const relaxSway =
-    Math.sin(loopPhase * 3.0) * 0.07 * (1 - badgeProgress) +
-    Math.sin(t * 2.4 - 0.9) * 0.16 * swayWindow;
+  // --- 5. Step 4: Steady Treatment at Locked Tip (Single Tool: Micro-Grasper + Target) ---
+  const treatCameraBlend = bell(t, 10.8, 11.65, 14.1, 14.95);
+  const targetVisible = bell(t, 10.95, 11.55, 13.95, 14.45);
+  const toolExtend = bell(t, 11.4, 12.0, 13.75, 14.2);
 
-  const bendIn = ramp(t, 1.55, 3.65);
-  const unlockDrop = ramp(t, 24.25, 25.6);
-  const dropBounce =
-    t >= 24.25 && t <= 25.9
-      ? Math.sin((t - 24.25) * 6.5) * Math.exp(-(t - 24.25) * 2.3) * 0.18
-      : 0;
-  const bendAmount = clamp01(bendIn - unlockDrop);
+  // Grasper opens wide around target (11.7->12.2), pinches cleanly onto target (12.35->13.25), releases (13.3->13.7)
+  const openWide = ramp(t, 11.65, 12.15);
+  const closeToGrasp = ramp(t, 12.3, 12.68);
+  const reopen = ramp(t, 13.3, 13.68);
+  const jawOpen = clamp01(0.18 + openWide * 0.82 - closeToGrasp * 0.78 + reopen * 0.52);
+  const targetPinch = bell(t, 12.42, 12.72, 13.22, 13.52);
 
-  const tipSteerAmt = clamp01(ramp(t, 4.55, 6.35) - unlockDrop);
-  const tipExplore = bell(t, 4.7, 5.2, 6.8, 7.35) * Math.sin((t - 4.7) * 2.6) * 0.14;
+  const activeTool: ActiveTool = toolExtend > 0.01 ? 'grasper' : 'none';
+  const toolLabel = toolExtend > 0.15 ? 'Micro-Grasper Treatment' : null;
 
-  const p0 = new THREE.Vector3(0.0, 0.0, 0.0);
-  const p1 = new THREE.Vector3(0.015 * bendAmount, -0.35, 0.0);
+  // --- 6. Calm Continuous Studio Camera (Never crops knob or trigger during Steps 1-3!) ---
+  const baseCamPos = new THREE.Vector3(0.08, -0.02, 8.55);
+  const baseCamTgt = new THREE.Vector3(0.04, -0.06, 0.0);
 
-  const p2 = new THREE.Vector3(
-    THREE.MathUtils.lerp(relaxSway * 0.3, 0.36, bendAmount) + dropBounce * 0.4,
-    THREE.MathUtils.lerp(-0.82, -0.78, bendAmount),
-    THREE.MathUtils.lerp(0.0, 0.14, bendAmount)
-  );
+  // Subtle slight push-in during Step 2 & Step 3 while keeping 100% of device comfortably framed
+  const midFocusW = bell(t, 3.8, 4.4, 10.4, 10.9);
+  const cameraPos = baseCamPos.clone().lerp(new THREE.Vector3(0.10, -0.04, 8.15), midFocusW);
+  const cameraTarget = baseCamTgt.clone().lerp(new THREE.Vector3(0.05, -0.06, 0.0), midFocusW);
 
-  const p3 = new THREE.Vector3(
-    THREE.MathUtils.lerp(relaxSway * 0.75, 0.88, bendAmount) + dropBounce * 0.75,
-    THREE.MathUtils.lerp(-1.36, -1.24, bendAmount),
-    THREE.MathUtils.lerp(0.02, 0.26, bendAmount)
-  );
+  // --- 7. On-Device 3D Callout Opacity Weights (Super clean: max 2 short labels per beat) ---
+  const calloutWeights = {
+    flexBody: bell(t, 0.3, 0.65, 3.25, 3.65),
+    knob: bell(t, 3.9, 4.25, 6.95, 7.3),
+    bendTip: bell(t, 4.05, 4.4, 6.95, 7.35),
+    trigger: bell(t, 7.45, 7.8, 9.1, 9.5),
+    frozen: bell(t, 8.65, 9.05, 10.35, 10.7),
+    treat: bell(t, 11.15, 11.55, 13.85, 14.25),
+  };
 
-  const p4 = new THREE.Vector3(
-    THREE.MathUtils.lerp(relaxSway * 1.1, 0.84, bendAmount) + dropBounce * 0.9,
-    THREE.MathUtils.lerp(-1.94, -1.78, bendAmount),
-    THREE.MathUtils.lerp(0.03, 0.15, bendAmount)
-  );
-
-  const p5 = new THREE.Vector3(
-    THREE.MathUtils.lerp(relaxSway * 1.35, 0.32, bendAmount) -
-      tipSteerAmt * 0.2 +
-      tipExplore +
-      dropBounce,
-    THREE.MathUtils.lerp(-2.44, -2.20, bendAmount) - tipSteerAmt * 0.06,
-    THREE.MathUtils.lerp(0.02, -0.09, bendAmount) + tipSteerAmt * 0.22
-  );
-
-  const p6 = new THREE.Vector3(
-    THREE.MathUtils.lerp(relaxSway * 1.5, 0.10, bendAmount) -
-      tipSteerAmt * 0.1 +
-      tipExplore * 1.5 +
-      dropBounce * 1.1,
-    THREE.MathUtils.lerp(-2.88, -2.50, bendAmount) + tipSteerAmt * 0.18,
-    THREE.MathUtils.lerp(0.0, -0.12, bendAmount) + tipSteerAmt * 0.5
-  );
-
-  const shaftControlPoints = [p0, p1, p2, p3, p4, p5, p6];
-
-  const probeVisible = bell(t, 1.25, 1.65, 3.55, 4.1);
-  const probeLocalPos = p3.clone().add(new THREE.Vector3(-0.14, 0.02, 0.04));
-  const probePushDir = new THREE.Vector3(0.95, 0.15, 0.25).normalize();
-
-  const stabilityHalo = bell(t, 10.85, 11.35, 12.85, 13.35);
-
-  // --- 5. Working Channel & X-Ray Cutaway (Beat 4: 13.4 -> 16.8) ---
-  const xray = bell(t, 13.45, 14.05, 16.25, 16.95);
-  const insertIn = easeInOutQuint((t - 13.8) / 2.2);
-  const insertOut = easeInOutCubic((t - 23.65) / 0.65);
-  const toolInsertProgress = clamp01(insertIn - insertOut);
-
-  // --- 6. Macro Optics, Dual LEDs & Surgical Tools (Beats 5 & 6: 16.8 -> 23.8) ---
-  const macroBlend = bell(t, 16.75, 17.65, 23.55, 24.45);
-  const macroDarken = bell(t, 16.85, 17.55, 23.5, 24.35);
-
-  // Full crisp LED showcase during Beat 5 (17.55 - 19.7), subtle low glow during Beat 6 tools
-  // so the serrated forceps and crimson laser beam stay 100% high-contrast & razor-sharp!
-  const ledIntensity =
-    bell(t, 17.55, 18.25, 19.6, 20.0) * 1.0 +
-    bell(t, 19.65, 20.0, 23.45, 23.85) * 0.14;
-
-  let activeTool: ActiveTool = 'none';
-  let toolExtend = 0;
-  let toolAction = 0;
-  let toolLabel: string | null = null;
-
-  if (t >= 19.85 && t < 21.82) {
-    activeTool = 'grasper';
-    toolLabel = 'Micro-Grasper Forceps';
-    toolExtend = bell(t, 19.85, 20.25, 21.48, 21.8);
-    // Opens wide cleanly (20.25 -> 20.7), snaps shut briefly (20.95), opens wide again (21.15 -> 21.45)
-    if (t >= 20.2 && t <= 21.55) {
-      const p = (t - 20.2) / 1.35;
-      // Smooth wide-open V-profile with one crisp surgical bite in the middle
-      const wave = 0.62 + 0.38 * Math.cos((p - 0.5) * Math.PI * 3.2);
-      toolAction = clamp01(wave * bell(t, 20.2, 20.42, 21.35, 21.55));
-    }
-  } else if (t >= 21.82 && t <= 23.72) {
-    activeTool = 'laser';
-    toolLabel = 'Surgical Laser Fiber';
-    toolExtend = bell(t, 21.84, 22.2, 23.4, 23.7);
-    toolAction = bell(t, 22.22, 22.42, 23.22, 23.44);
-  }
-
-  // --- 7. Cinematic World Camera Track (Generous Swiss Breathing Room & Zero Text Collisions) ---
-  // Look slightly rightward (+X) relative to heroPos (-0.78) so device sits cleanly in left/center!
-  const heroCamPos = new THREE.Vector3(0.28, 0.02, 12.2);
-  const heroCamTgt = new THREE.Vector3(0.05, -0.08, 0.0);
-
-  const basePos = heroCamPos.clone();
-  basePos.x += Math.sin(loopPhase * 2) * 0.3;
-  basePos.y += Math.cos(loopPhase * 2) * 0.12;
-  const baseTgt = heroCamTgt.clone();
-
-  // Beat 1: Glide closer to active controllable distal tip
-  const steerCamW = bell(t, 4.35, 5.1, 6.8, 7.5);
-  const steerCamPos = new THREE.Vector3(0.95, -0.95, 8.9);
-  const steerCamTgt = new THREE.Vector3(-0.08, -1.25, 0.12);
-
-  // Beat 2A: Dramatic close-up on handle & CNC D-loop trigger (shifted left so caption sits clear!)
-  const trigCamW = bell(t, 7.35, 8.05, 8.82, 9.35);
-  const trigCamPos = new THREE.Vector3(0.85, 1.92, 4.85);
-  const trigCamTgt = new THREE.Vector3(-0.22, 1.92, 0.0);
-
-  // Beat 2B: Clean full-shaft framing during Stiffness Lock Wave (9.0 -> 10.45) — zero bottom clipping!
-  const waveCamW = bell(t, 8.95, 9.35, 10.35, 10.9);
-  const waveCamPos = new THREE.Vector3(0.45, -0.18, 12.6);
-  const waveCamTgt = new THREE.Vector3(0.05, -0.22, 0.0);
-
-  // Beat 4: Clean hero-mid framing for X-Ray Working Channel (extra right margin for caption!)
-  const channelCamW = bell(t, 13.3, 14.05, 16.25, 17.0);
-  const channelCamPos = new THREE.Vector3(0.75, -0.15, 12.2);
-  const channelCamTgt = new THREE.Vector3(0.28, -0.25, 0.04);
-
-  const cameraPos = basePos.clone();
-  const cameraTarget = baseTgt.clone();
-
-  cameraPos.lerp(steerCamPos, steerCamW);
-  cameraTarget.lerp(steerCamTgt, steerCamW);
-
-  cameraPos.lerp(trigCamPos, trigCamW);
-  cameraTarget.lerp(trigCamTgt, trigCamW);
-
-  cameraPos.lerp(waveCamPos, waveCamW);
-  cameraTarget.lerp(waveCamTgt, waveCamW);
-
-  cameraPos.lerp(channelCamPos, channelCamW);
-  cameraTarget.lerp(channelCamTgt, channelCamW);
-
-  // Macro camera side angle: Beat 5 front-3/4 (see lens + 2 LEDs + bore), Beat 6 side-3/4 (see wide V-jaws & full laser!)
-  const toolCamAngleMix = ramp(t, 19.65, 20.45);
-  const macroSideAngle = THREE.MathUtils.lerp(0.38, 1.24, toolCamAngleMix);
-  const macroDist = THREE.MathUtils.lerp(0.68, 0.92, toolCamAngleMix);
-
-  // --- 8. HUD Caption Opacity ---
+  // --- 8. HUD Snapshot ---
   const beat = getBeatAtTime(t);
   const beatDur = beat.end - beat.start;
   const localT = t - beat.start;
-  const captionOpacity =
-    clamp01(localT / 0.35) * clamp01((beatDur - localT) / 0.3);
+  const captionOpacity = clamp01(localT / 0.3) * clamp01((beatDur - localT) / 0.28);
 
   const hud: HudSnapshot = {
     time: t,
@@ -304,6 +236,8 @@ export function evaluateCinemaFrame(rawTime: number): DirectedFrame {
     captionOpacity,
     toolLabel,
     mode: 'cinema',
+    callouts: [],
+    rigidBounceHint: false,
   };
 
   return {
@@ -313,28 +247,28 @@ export function evaluateCinemaFrame(rawTime: number): DirectedFrame {
     dialAngle,
     statusRigidMix: badgeProgress,
     statusPulse,
-    shaftControlPoints,
+    knobCue,
+    triggerCue,
+    bodyControlPoints,
+    tipBendAngle,
+    tipHighlight,
+    flexCue,
+    tipArcCue,
+    rigidProofCue,
+    rigidNudgePhase,
     lockWave,
     rigidBase,
     isUnlocking,
-    xray,
-    toolInsertProgress,
-    ledIntensity,
     activeTool,
     toolExtend,
-    toolAction,
-    probeVisible,
-    probeLocalPos,
-    probePushDir,
-    stabilityHalo,
+    jawOpen,
+    targetVisible,
+    targetPinch,
     backdropRigidMix: badgeProgress,
-    macroDarken,
-    cameraMode: macroBlend > 0.01 ? 'macroTip' : 'world',
     cameraPos,
     cameraTarget,
-    macroBlend,
-    macroSideAngle,
-    macroDist,
+    treatCameraBlend,
+    calloutWeights,
     hud,
   };
 }

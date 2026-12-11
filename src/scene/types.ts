@@ -1,11 +1,11 @@
 export type StiffnessMode = 'soft' | 'locking' | 'rigid' | 'unlocking';
 
-export type ActiveTool = 'none' | 'grasper' | 'laser';
+export type ActiveTool = 'none' | 'grasper';
 
-export type CameraPreset = 'auto' | 'hero' | 'trigger' | 'tip' | 'side';
+export type CameraPreset = 'auto' | 'full' | 'controls' | 'tip';
 
 export interface StoryBeat {
-  id: string;
+  id: 'shape' | 'tip' | 'freeze' | 'treat';
   index: number;
   start: number;
   end: number;
@@ -15,98 +15,64 @@ export interface StoryBeat {
   badgeState: 'soft' | 'rigid';
 }
 
-export const TOTAL_DURATION = 26.0;
+export const TOTAL_DURATION = 16.0;
 
 export const STORY_BEATS: StoryBeat[] = [
   {
-    id: 'flexible',
+    id: 'shape',
     index: 0,
     start: 0.0,
-    end: 4.4,
-    shortLabel: 'Flexible Body',
-    headline: 'Flexible body in soft state',
-    subline: 'Compliant shaft adapts effortlessly to anatomy',
+    end: 3.8,
+    shortLabel: 'Shape',
+    headline: 'Flexible body changes shape',
+    subline: 'Soft shaft bends smoothly to reach any curve',
     badgeState: 'soft',
   },
   {
-    id: 'steering',
+    id: 'tip',
     index: 1,
-    start: 4.4,
+    start: 3.8,
     end: 7.4,
-    shortLabel: 'Controllable Tip',
-    headline: 'Controllable tip',
-    subline: 'Active articulation navigates tight curved paths',
+    shortLabel: 'Tip Knob',
+    headline: 'Knob bends the tip',
+    subline: 'Turn the control knob to aim the distal tip',
     badgeState: 'soft',
   },
   {
-    id: 'trigger',
+    id: 'freeze',
     index: 2,
     start: 7.4,
-    end: 10.6,
-    shortLabel: 'Stiffness Lock',
-    headline: 'Pulling the trigger locks stiffness',
-    subline: 'Instant transition from soft to rigid state',
+    end: 10.8,
+    shortLabel: 'Freeze',
+    headline: 'Trigger freezes it rigid',
+    subline: 'Squeeze to lock the entire shape solid',
     badgeState: 'rigid',
   },
   {
-    id: 'locked',
+    id: 'treat',
     index: 3,
-    start: 10.6,
-    end: 13.4,
-    shortLabel: 'Locked Shape',
-    headline: 'The shape is locked',
-    subline: 'High stability and applied force at the tip',
+    start: 10.8,
+    end: 16.0,
+    shortLabel: 'Treat',
+    headline: 'Perform steady treatment',
+    subline: 'Locked rigid tip delivers precise surgical control',
     badgeState: 'rigid',
-  },
-  {
-    id: 'channel',
-    index: 4,
-    start: 13.4,
-    end: 16.8,
-    shortLabel: 'Working Channel',
-    headline: 'Equipped with a working channel',
-    subline: 'Dedicated internal lumen glides through locked curves',
-    badgeState: 'rigid',
-  },
-  {
-    id: 'optics',
-    index: 5,
-    start: 16.8,
-    end: 19.8,
-    shortLabel: 'Camera & LEDs',
-    headline: 'Integrated camera & illumination',
-    subline: 'Distal micro-optics with dual high-CRI LEDs',
-    badgeState: 'rigid',
-  },
-  {
-    id: 'tools',
-    index: 6,
-    start: 19.8,
-    end: 23.8,
-    shortLabel: 'Surgical Tools',
-    headline: 'Compatible with standard surgical tools',
-    subline: 'Precision micro-graspers and surgical laser fibers',
-    badgeState: 'rigid',
-  },
-  {
-    id: 'release',
-    index: 7,
-    start: 23.8,
-    end: 26.0,
-    shortLabel: 'Instant Release',
-    headline: 'Instant return to soft state',
-    subline: 'Release trigger for safe, atraumatic repositioning',
-    badgeState: 'soft',
   },
 ];
+
+export interface CalloutTag {
+  id: string;
+  label: string;
+  x: number; // normalized 0..1 across canvas width
+  y: number; // normalized 0..1 across canvas height
+  tone: 'soft' | 'rigid' | 'knob' | 'treat';
+  opacity: number;
+}
 
 export interface InteractiveState {
   mode: 'cinema' | 'sandbox';
   isPlaying: boolean;
-  // Sandbox overrides
   sandboxRigid: boolean;
-  sandboxXray: boolean;
-  sandboxLed: boolean;
   sandboxTool: ActiveTool;
   sandboxTipSteer: number; // -1..1
   cameraPreset: CameraPreset;
@@ -120,6 +86,8 @@ export interface HudSnapshot {
   captionOpacity: number;
   toolLabel: string | null;
   mode: 'cinema' | 'sandbox';
+  callouts: CalloutTag[];
+  rigidBounceHint: boolean;
 }
 
 export function getBeatAtTime(t: number): StoryBeat {

@@ -196,7 +196,7 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'In the soft state, the variable stiffness ENTscope can safely access difficult-to-reach areas thanks to a tendon-driven bendable tip.',
     state: 'soft',
-    beatTime: 3.1,
+    beatTime: 6.2,
   },
   {
     step: 2,
@@ -204,7 +204,7 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'In its rigid state, the ENTscope holds its shape to provide precise control and reduce buckling, enabling stronger force application.',
     state: 'rigid',
-    beatTime: 9.5,
+    beatTime: 8.85,
   },
   {
     step: 3,
@@ -212,7 +212,7 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'The ENTscope’s working channel enables the use of forceps or lasers to grasp and treat tissue. A bendable tendon-driven tip, integrated camera and light, and ergonomic handle provide precise control.',
     state: 'rigid',
-    beatTime: 15.5,
+    beatTime: 12.85,
   },
   {
     step: 4,
@@ -220,14 +220,14 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'Using the lever, the ENTscope transitions between rigid and soft states in under a second, giving surgeons flexible control at every stage of the procedure.',
     state: 'soft',
-    beatTime: 24.4,
+    beatTime: 15.05,
   },
   {
     step: 5,
     title: 'The surgeon retracts the variable-stiffness ENTscope',
     description: 'The device is designed to keep the entire procedure minimally invasive.',
     state: 'soft',
-    beatTime: 1.0,
+    beatTime: 1.3,
   },
 ];
 

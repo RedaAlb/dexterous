@@ -1423,14 +1423,64 @@ h3 {
   height: 100% !important;
 }
 
+.hud-callouts-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.hud-callout {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(20, 31, 53, 0.12);
+  box-shadow: 0 6px 18px -6px rgba(20, 31, 53, 0.18);
+  color: var(--ink-primary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 0.2s ease;
+}
+
+.hud-callout-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--soft-coral);
+  flex-shrink: 0;
+}
+
+.hud-callout.tone-rigid .hud-callout-dot {
+  background: var(--rigid-cobalt);
+}
+
+.hud-callout.tone-knob .hud-callout-dot {
+  background: var(--ink-primary);
+}
+
+.hud-callout.tone-treat .hud-callout-dot {
+  background: #0f9d74;
+}
+
 .hud-layer {
   position: absolute;
   inset: 0;
+  z-index: 4;
   pointer-events: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 20px 22px;
+  padding: 18px 20px;
 }
 
 .hud-top-row {
@@ -1440,64 +1490,77 @@ h3 {
   gap: 12px;
 }
 
+.hud-step-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(20, 31, 53, 0.09);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+  backdrop-filter: blur(10px);
+}
+
+.hud-step-sep {
+  opacity: 0.35;
+}
+
 .hud-sandbox-hint {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.76);
-  border: 1px solid rgba(20, 31, 53, 0.1);
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(20, 31, 53, 0.12);
   color: var(--ink-primary);
   font-size: 11.5px;
   font-weight: 500;
   backdrop-filter: blur(10px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.hud-sandbox-hint.on-dark {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #f4f8ff;
+.hud-sandbox-hint.is-alert {
+  background: rgba(40, 80, 167, 0.92);
+  border-color: rgba(40, 80, 167, 0.92);
+  color: #ffffff;
 }
 
 .hud-caption {
   margin-left: auto;
   text-align: right;
-  max-width: 48%;
-  transition: opacity 0.25s ease, color 0.45s ease;
+  max-width: 54%;
+  transition: opacity 0.22s ease, color 0.35s ease;
 }
 
 .hud-caption-title {
-  font-size: clamp(13.5px, 1.25vw, 16px);
+  font-size: clamp(13px, 1.25vw, 15.5px);
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.26;
-}
-
-.hud-tool-label {
-  margin-top: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(226, 238, 255, 0.78);
+  line-height: 1.24;
 }
 
 .hud-bottom-row {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .hud-bottom-left {
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
 .hud-inline-controls {
   pointer-events: auto;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -1505,17 +1568,19 @@ h3 {
 .hud-glass-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid rgba(20, 31, 53, 0.14);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.86);
   color: var(--ink-primary);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   backdrop-filter: blur(12px);
   transition: all 0.16s ease;
-  min-height: 34px;
+  min-height: 32px;
+  white-space: nowrap;
 }
 
 .hud-glass-btn:hover {
@@ -1523,10 +1588,9 @@ h3 {
   border-color: var(--ink-primary);
 }
 
-.hud-glass-btn.on-dark {
-  background: rgba(20, 31, 53, 0.56);
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
+.hud-glass-btn.hud-icon-only {
+  width: 32px;
+  padding: 0;
 }
 
 .hud-glass-btn.is-soft {
@@ -1539,6 +1603,75 @@ h3 {
   background: var(--soft-coral);
   border-color: var(--soft-coral);
   color: #ffffff;
+}
+
+.hud-glass-btn.is-treat {
+  background: #0f8a66;
+  border-color: #0f8a66;
+  color: #ffffff;
+}
+
+.hud-step-strip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(20, 31, 53, 0.1);
+  backdrop-filter: blur(12px);
+  gap: 2px;
+}
+
+.hud-step-chip {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+.hud-step-chip:hover {
+  color: var(--ink-primary);
+}
+
+.hud-step-chip.active {
+  background: var(--navy-deep);
+  color: #ffffff;
+}
+
+.hud-tip-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(20, 31, 53, 0.14);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  backdrop-filter: blur(12px);
+  transition: opacity 0.18s ease;
+}
+
+.hud-tip-slider.is-locked {
+  opacity: 0.48;
+}
+
+.hud-tip-slider input {
+  width: 62px;
+  accent-color: var(--navy-deep);
+  cursor: pointer;
+}
+
+.hud-tip-slider.is-locked input {
+  cursor: not-allowed;
 }
 
 .hud-progress-track {
@@ -1986,11 +2119,24 @@ h3 {
   }
 
   .hud-caption {
-    max-width: 44%;
+    max-width: 56%;
   }
 
   .hud-caption-title {
     font-size: 12.5px;
     line-height: 1.25;
+  }
+
+  .hud-step-strip {
+    display: none;
+  }
+
+  .hud-callout {
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+
+  .hud-tip-slider input {
+    width: 48px;
   }
 }

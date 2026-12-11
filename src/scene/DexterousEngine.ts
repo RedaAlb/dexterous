@@ -9,6 +9,7 @@ import { createEndoscopeHandle, EndoscopeHandleAPI } from './handleModel';
 import { createShaftSystem, ShaftSystemAPI } from './shaftSystem';
 import { evaluateCinemaFrame } from './director';
 import {
+  CalloutTag,
   CameraPreset,
   HudSnapshot,
   InteractiveState,
@@ -17,17 +18,16 @@ import {
 } from './types';
 
 export interface DexterousEngineCallbacks {
-  onHudUpdate?: (hud: HudSnapshot, macroDarken: number) => void;
+  onHudUpdate?: (hud: HudSnapshot) => void;
+  onInteractiveSync?: (partial: Partial<InteractiveState>) => void;
 }
 
 /**
- * Complete self-contained 3D WebGL Engine for the Dexterous Endoscopes Hero.
- * Supports:
- * - Seamless 26-second 7-beat Cinema Loop with deterministic `renderAtTime(t)`
- * - Interactive Sandbox Mode (drag the soft shaft directly in 3D, trigger stiffness lock,
- *   orbit freely, toggle X-Ray lumen, LEDs, Micro-Grasper & Surgical Laser!)
- * - Clean selective UnrealBloom post-processing & studio softbox HDRI lighting
- * - Built-in deterministic 60fps Video Exporter (compositing 3D + Swiss HUD captions)
+ * Self-contained 3D WebGL Engine for the simplified 4-step Variable Stiffness Endoscope.
+ * - 16s deterministic 4-step Cinema Loop (Flexible Shape -> Knob Bends Tip -> Trigger Freezes Rigid -> Steady Treatment)
+ * - Hands-on 3D Sandbox (drag soft shaft to reshape, drag 3D knob to bend tip, click 3D trigger to freeze rigid,
+ *   feel rigid resistance bounce if trying to bend while locked, and actuate micro-grasper treatment on target)
+ * - 3D-projected minimal on-device callout anchors & 1080p seamless video export
  */
 export class DexterousEngine {
   private container: HTMLElement;
@@ -51,54 +51,51 @@ export class DexterousEngine {
   private isExporting = false;
   private isDisposed = false;
 
-  // Publicly synchronized state (playback currentTime lives inside engine, never overwritten by UI)
   private currentTime = 0;
   private state: InteractiveState = {
     mode: 'cinema',
     isPlaying: true,
     sandboxRigid: false,
-    sandboxXray: false,
-    sandboxLed: false,
     sandboxTool: 'none',
     sandboxTipSteer: 0,
     cameraPreset: 'auto',
   };
 
-  // Sandbox physical spline state (7 control points in device-local space)
-  private sandboxPoints: THREE.Vector3[];
-  private sandboxTargetPoints: THREE.Vector3[];
+  // Sandbox physical spline state (5 body control points in device-local space)
+  private sandboxBodyPoints: THREE.Vector3[];
+  private sandboxBodyTargets: THREE.Vector3[];
+  private sandboxTipAngle = 0;
   private sandboxTrigger = 0;
   private sandboxLockWave = -0.35;
-  private sandboxLockTimer = -1; // >=0 while transition wave plays
+  private sandboxLockTimer = -1;
   private sandboxIsUnlocking = false;
   private sandboxRigidBase = 0;
-  private sandboxXrayVal = 0;
-  private sandboxToolInsert = 0;
-  private sandboxLedVal = 0;
   private sandboxToolExtend = 0;
-  private sandboxMacroDarken = 0;
+  private sandboxTargetVis = 0;
+  private sandboxRigidBounce = 0; // >0 briefly when user tries dragging a locked rigid shaft
   private sandboxPresetTargetPos: THREE.Vector3 | null = null;
   private sandboxPresetTargetLook: THREE.Vector3 | null = null;
 
-  // Direct 3D shaft drag interaction in Sandbox Mode
+  // Direct 3D pointer interaction in Sandbox Mode
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
-  private isDraggingShaft = false;
+  private dragMode: 'none' | 'shaft' | 'knob' = 'none';
   private dragShaftT = 0.5;
   private dragPlane = new THREE.Plane();
-  private dragOffset = new THREE.Vector3();
+  private dragKnobStartX = 0;
+  private dragKnobStartSteer = 0;
 
-  // HUD throttling & current snapshot for video compositor
+  // HUD throttling & current snapshot
   private lastHudEmit = 0;
   private currentHud: HudSnapshot;
-  private currentMacroDarken = 0;
 
   // Scratch vectors
   private tmpCamPos = new THREE.Vector3();
   private tmpCamTgt = new THREE.Vector3();
-  private tmpMacroPos = new THREE.Vector3();
-  private tmpMacroTgt = new THREE.Vector3();
+  private tmpTreatPos = new THREE.Vector3();
+  private tmpTreatTgt = new THREE.Vector3();
   private tmpVec = new THREE.Vector3();
+  private tmpProj = new THREE.Vector3();
   private tmpIntersect = new THREE.Vector3();
 
   constructor(container: HTMLElement, callbacks: DexterousEngineCallbacks = {}) {
@@ -108,7 +105,6 @@ export class DexterousEngine {
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 320);
 
-    // 1. WebGLRenderer with ACESFilmic tone mapping & preserveDrawingBuffer for clean snapshots
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
@@ -118,48 +114,47 @@ export class DexterousEngine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.96;
+    this.renderer.toneMappingExposure = 0.98;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
-    // 2. Scene, Camera & Photographic Studio Environment
+    // Camera & Bright Minimal Studio Environment
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(34, width / height, 0.04, 80);
-    this.camera.position.set(0.28, 0.02, 12.2);
+    this.camera = new THREE.PerspectiveCamera(34, width / height, 0.05, 80);
+    this.camera.position.set(0.08, -0.02, 8.55);
 
     this.envTex = createStudioEnvironment(this.renderer);
     this.scene.environment = this.envTex;
-    this.scene.environmentIntensity = 0.68;
+    this.scene.environmentIntensity = 0.72;
 
-    // 3. Seamless Swiss Brand Gradient Backdrop
     this.backdrop = createStudioBackdrop();
     this.scene.add(this.backdrop.mesh);
 
-    // 4. Balanced Key, Fill & Rim Studio Lighting (sculptural contrast, zero white blowout!)
-    const hemiLight = new THREE.HemisphereLight('#fffaf2', '#b9d4f0', 0.58);
+    // Clean balanced studio lights
+    const hemiLight = new THREE.HemisphereLight('#fffcf7', '#bfd6f0', 0.68);
     this.scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#fff6eb', 1.25);
-    keyLight.position.set(-4.5, 7.5, 6.5);
+    const keyLight = new THREE.DirectionalLight('#fff8ef', 1.25);
+    keyLight.position.set(-4.5, 7.0, 7.5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.bias = -0.0005;
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#b5dbff', 0.95);
+    const rimLight = new THREE.DirectionalLight('#bddfff', 0.85);
     rimLight.position.set(6.5, 3.0, -4.5);
     this.scene.add(rimLight);
 
-    const frontFill = new THREE.DirectionalLight('#f4f8ff', 0.34);
-    frontFill.position.set(1.5, -2.5, 7.0);
+    const frontFill = new THREE.DirectionalLight('#f6f9ff', 0.36);
+    frontFill.position.set(1.5, -2.0, 7.5);
     this.scene.add(frontFill);
 
-    // 5. Device Root containing Handle + Braided Shaft + Tip + Tools
+    // Diagonal Device Root (Handle Upper-Left -> Shaft & Tip Lower-Right)
     this.deviceRoot = new THREE.Group();
-    this.deviceRoot.position.set(-0.78, 0.28, 0.0);
-    this.deviceRoot.rotation.set(0.05, -0.22, -0.14);
+    this.deviceRoot.position.set(-0.32, 0.34, 0.0);
+    this.deviceRoot.rotation.set(0.04, 0.08, 0.52);
     this.scene.add(this.deviceRoot);
 
     this.handle = createEndoscopeHandle();
@@ -168,37 +163,33 @@ export class DexterousEngine {
     this.shaft = createShaftSystem();
     this.deviceRoot.add(this.shaft.group);
 
-    // 6. Selective Optical Bloom Post-Processing (high threshold 1.48 so ONLY LEDs, laser & wave pulse bloom!)
+    // Subtle selective bloom (high threshold so ONLY freeze-wave & LED ring gently glow)
     this.composer = new EffectComposer(this.renderer);
-    const renderPass = new RenderPass(this.scene, this.camera);
-    this.composer.addPass(renderPass);
-
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.24, // refined optical glow
-      0.38, // tight crisp radius
-      1.48  // threshold > 1.45 ensures metallic highlights NEVER blow out!
+      0.20,
+      0.34,
+      1.52
     );
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
 
-    // 7. OrbitControls (active only in Sandbox mode)
+    // OrbitControls (Sandbox only)
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
-    this.controls.minDistance = 0.45;
-    this.controls.maxDistance = 16.5;
+    this.controls.minDistance = 2.0;
+    this.controls.maxDistance = 13.5;
     this.controls.enabled = false;
-    this.controls.target.set(0.18, -0.22, 0.0);
+    this.controls.target.set(0.04, -0.06, 0.0);
 
-    // 8. Initialize Sandbox default gentle S-curve points
-    this.sandboxPoints = this.createDefaultSoftPoints();
-    this.sandboxTargetPoints = this.createDefaultSoftPoints();
+    this.sandboxBodyPoints = this.createDefaultSoftPoints();
+    this.sandboxBodyTargets = this.createDefaultSoftPoints();
 
     const initialFrame = evaluateCinemaFrame(0);
     this.currentHud = initialFrame.hud;
 
-    // Bind pointer listeners for interactive shaft bending in Sandbox Mode
     this.bindPointerEvents();
     this.applyCinemaAt(0);
     this.startLoop();
@@ -207,12 +198,10 @@ export class DexterousEngine {
   private createDefaultSoftPoints(): THREE.Vector3[] {
     return [
       new THREE.Vector3(0.0, 0.0, 0.0),
-      new THREE.Vector3(0.0, -0.36, 0.0),
-      new THREE.Vector3(0.18, -0.86, 0.06),
-      new THREE.Vector3(0.45, -1.38, 0.14),
-      new THREE.Vector3(0.42, -1.94, 0.08),
-      new THREE.Vector3(0.18, -2.44, 0.04),
-      new THREE.Vector3(0.08, -2.86, 0.16),
+      new THREE.Vector3(0.04, -0.46, 0.0),
+      new THREE.Vector3(0.36, -0.88, 0.03),
+      new THREE.Vector3(0.50, -1.35, 0.04),
+      new THREE.Vector3(0.20, -1.80, 0.02),
     ];
   }
 
@@ -226,18 +215,48 @@ export class DexterousEngine {
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (this.state.mode !== 'sandbox' || this.state.sandboxRigid) return;
+      if (this.state.mode !== 'sandbox') return;
       getPointerNDC(e);
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      const hit = this.shaft.getShaftHitPoint(this.raycaster);
-      if (hit && hit.t > 0.12) {
-        this.isDraggingShaft = true;
-        this.dragShaftT = hit.t;
+
+      // 1. Clicking the 3D Trigger directly toggles Freeze Rigid / Soft!
+      const trigHits = this.raycaster.intersectObject(this.handle.triggerHitMesh, false);
+      if (trigHits.length > 0) {
+        const nextRigid = !this.state.sandboxRigid;
+        this.setInteractiveState({ sandboxRigid: nextRigid });
+        this.callbacks.onInteractiveSync?.({ sandboxRigid: nextRigid });
+        return;
+      }
+
+      // 2. Dragging the 3D Front Knob directly steers the bendable tip (when soft)!
+      const knobHits = this.raycaster.intersectObject(this.handle.knobHitMesh, false);
+      if (knobHits.length > 0) {
+        if (this.state.sandboxRigid) {
+          this.sandboxRigidBounce = 0.55;
+          return;
+        }
+        this.dragMode = 'knob';
+        this.dragKnobStartX = e.clientX;
+        this.dragKnobStartSteer = this.state.sandboxTipSteer;
+        this.controls.enabled = false;
+        dom.style.cursor = 'ew-resize';
+        dom.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // 3. Dragging the 3D Shaft reshapes it when soft, or gives tactile rigid resistance bounce when frozen!
+      const shaftHit = this.shaft.getShaftHitPoint(this.raycaster);
+      if (shaftHit && shaftHit.t > 0.12) {
+        if (this.state.sandboxRigid) {
+          this.sandboxRigidBounce = 0.65;
+          return;
+        }
+        this.dragMode = 'shaft';
+        this.dragShaftT = shaftHit.t;
         this.controls.enabled = false;
         const camDir = new THREE.Vector3();
         this.camera.getWorldDirection(camDir);
-        this.dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hit.point);
-        this.dragOffset.copy(hit.point);
+        this.dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), shaftHit.point);
         dom.style.cursor = 'grabbing';
         dom.setPointerCapture(e.pointerId);
       }
@@ -251,52 +270,65 @@ export class DexterousEngine {
       getPointerNDC(e);
       this.raycaster.setFromCamera(this.pointer, this.camera);
 
-      if (this.isDraggingShaft && !this.state.sandboxRigid) {
+      if (this.dragMode === 'knob' && !this.state.sandboxRigid) {
+        const dx = e.clientX - this.dragKnobStartX;
+        const nextSteer = THREE.MathUtils.clamp(this.dragKnobStartSteer + dx / 95, -1, 1);
+        this.state.sandboxTipSteer = nextSteer;
+        this.callbacks.onInteractiveSync?.({ sandboxTipSteer: nextSteer });
+        return;
+      }
+
+      if (this.dragMode === 'shaft' && !this.state.sandboxRigid) {
         if (this.raycaster.ray.intersectPlane(this.dragPlane, this.tmpIntersect)) {
-          // Convert world drag point into deviceRoot local space
           const localDrag = this.deviceRoot.worldToLocal(this.tmpIntersect.clone());
-          // Clamp displacement within realistic shaft reach
-          const maxReach = 2.4;
+          const maxReach = 1.95;
           const dist = localDrag.length();
           if (dist > maxReach) localDrag.multiplyScalar(maxReach / dist);
-          localDrag.y = Math.min(-0.28, localDrag.y);
+          localDrag.y = Math.min(-0.32, localDrag.y);
 
-          // Gaussian influence across control points P2..P6 centered near dragShaftT
-          const centerIdx = 1 + this.dragShaftT * 5;
-          for (let i = 2; i <= 6; i++) {
-            const w = Math.exp(-Math.pow((i - centerIdx) / 1.55, 2));
-            this.sandboxTargetPoints[i].lerp(
+          // Gaussian influence across body control points B2..B4
+          const bodyT = Math.min(1, this.dragShaftT / 0.72);
+          const centerIdx = 1 + bodyT * 3;
+          for (let i = 2; i <= 4; i++) {
+            const w = Math.exp(-Math.pow((i - centerIdx) / 1.25, 2));
+            this.sandboxBodyTargets[i].lerp(
               new THREE.Vector3(
-                localDrag.x * (0.45 + 0.55 * (i / 6)),
-                THREE.MathUtils.lerp(this.sandboxTargetPoints[i].y, localDrag.y, 0.45),
-                localDrag.z * (0.45 + 0.55 * (i / 6))
+                localDrag.x * (0.55 + 0.45 * (i / 4)),
+                THREE.MathUtils.lerp(this.sandboxBodyTargets[i].y, localDrag.y, 0.45),
+                THREE.MathUtils.clamp(localDrag.z * 0.35, -0.35, 0.35)
               ),
               w * 0.72
             );
           }
-          // Enforce approximate constant segment length so shaft never stretches weirdly
-          this.constrainShaftLengths(this.sandboxTargetPoints);
+          this.constrainBodyLengths(this.sandboxBodyTargets);
         }
         return;
       }
 
-      if (!this.state.sandboxRigid) {
-        const hit = this.shaft.getShaftHitPoint(this.raycaster);
-        dom.style.cursor = hit && hit.t > 0.12 ? 'grab' : 'default';
+      // Hover cursor affordances in Sandbox mode
+      if (this.raycaster.intersectObject(this.handle.triggerHitMesh, false).length > 0) {
+        dom.style.cursor = 'pointer';
+      } else if (this.raycaster.intersectObject(this.handle.knobHitMesh, false).length > 0) {
+        dom.style.cursor = this.state.sandboxRigid ? 'not-allowed' : 'ew-resize';
       } else {
-        dom.style.cursor = 'default';
+        const hit = this.shaft.getShaftHitPoint(this.raycaster);
+        if (hit && hit.t > 0.12) {
+          dom.style.cursor = this.state.sandboxRigid ? 'not-allowed' : 'grab';
+        } else {
+          dom.style.cursor = 'default';
+        }
       }
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (this.isDraggingShaft) {
-        this.isDraggingShaft = false;
+      if (this.dragMode !== 'none') {
+        this.dragMode = 'none';
         this.controls.enabled = this.state.mode === 'sandbox';
         dom.style.cursor = 'default';
         try {
           dom.releasePointerCapture(e.pointerId);
         } catch {
-          // ignore if capture lost
+          // ignore
         }
       }
     };
@@ -307,11 +339,11 @@ export class DexterousEngine {
     dom.addEventListener('pointercancel', onPointerUp);
   }
 
-  private constrainShaftLengths(pts: THREE.Vector3[]) {
-    const segLen = 0.50;
+  private constrainBodyLengths(pts: THREE.Vector3[]) {
+    const segLen = 0.48;
     pts[0].set(0, 0, 0);
-    pts[1].set(0, -0.36, 0);
-    for (let iter = 0; iter < 3; iter++) {
+    pts[1].set(pts[1].x * 0.25, -0.46, 0);
+    for (let iter = 0; iter < 4; iter++) {
       for (let i = 2; i < pts.length; i++) {
         const diff = this.tmpVec.subVectors(pts[i], pts[i - 1]);
         const len = diff.length();
@@ -341,34 +373,31 @@ export class DexterousEngine {
 
     this.state = { ...this.state, ...partial };
 
-    // Handle transition between Cinema <-> Sandbox
     if (prevMode !== this.state.mode) {
       this.controls.enabled = this.state.mode === 'sandbox';
       if (this.state.mode === 'sandbox') {
         const snap = evaluateCinemaFrame(this.currentTime);
-        this.sandboxPoints = snap.shaftControlPoints.map((p) => p.clone());
-        this.sandboxTargetPoints = snap.shaftControlPoints.map((p) => p.clone());
+        this.sandboxBodyPoints = snap.bodyControlPoints.map((p) => p.clone());
+        this.sandboxBodyTargets = snap.bodyControlPoints.map((p) => p.clone());
+        this.sandboxTipAngle = snap.tipBendAngle;
+        this.state.sandboxTipSteer = THREE.MathUtils.clamp(snap.tipBendAngle / 1.16, -1, 1);
         this.sandboxRigidBase = this.state.sandboxRigid ? 1 : 0;
         this.sandboxTrigger = this.state.sandboxRigid ? 1 : 0;
         this.sandboxLockWave = this.state.sandboxRigid ? 1.4 : -0.35;
         this.sandboxLockTimer = -1;
-        this.deviceRoot.position.set(-0.78, 0.28, 0.0);
-        this.deviceRoot.rotation.set(0.05, -0.22, -0.14);
-        this.controls.target.set(0.05, -0.08, 0.0);
-        this.applyCameraPreset(this.state.cameraPreset === 'auto' ? 'hero' : this.state.cameraPreset);
+        this.deviceRoot.position.set(-0.32, 0.34, 0.0);
+        this.deviceRoot.rotation.set(0.04, 0.08, 0.52);
+        this.controls.target.set(0.04, -0.06, 0.0);
+        this.applyCameraPreset(this.state.cameraPreset === 'auto' ? 'full' : this.state.cameraPreset);
       }
     }
 
-    // Trigger stiffness lock / unlock wave when toggled in Sandbox mode
     if (this.state.mode === 'sandbox' && prevRigid !== this.state.sandboxRigid) {
       this.sandboxLockTimer = 0;
       this.sandboxIsUnlocking = !this.state.sandboxRigid;
-      if (!this.state.sandboxRigid) {
-        this.sandboxTargetPoints = this.createDefaultSoftPoints();
-      }
+      this.sandboxRigidBounce = 0;
     }
 
-    // Handle camera presets in Sandbox mode
     if (this.state.mode === 'sandbox' && partial.cameraPreset && partial.cameraPreset !== prevPreset) {
       this.applyCameraPreset(partial.cameraPreset);
     }
@@ -376,37 +405,23 @@ export class DexterousEngine {
 
   public applyCameraPreset(preset: CameraPreset) {
     this.state.cameraPreset = preset;
-    if (preset === 'hero' || preset === 'auto') {
-      this.sandboxPresetTargetPos = new THREE.Vector3(0.28, 0.02, 12.2);
-      this.sandboxPresetTargetLook = new THREE.Vector3(0.05, -0.08, 0.0);
-    } else if (preset === 'trigger') {
-      this.sandboxPresetTargetPos = new THREE.Vector3(0.85, 1.92, 4.85);
-      this.sandboxPresetTargetLook = new THREE.Vector3(-0.22, 1.92, 0.0);
-    } else if (preset === 'side') {
-      this.sandboxPresetTargetPos = new THREE.Vector3(8.6, -0.2, 5.2);
-      this.sandboxPresetTargetLook = new THREE.Vector3(-0.2, -0.4, 0.0);
+    if (preset === 'full' || preset === 'auto') {
+      this.sandboxPresetTargetPos = new THREE.Vector3(0.08, -0.02, 8.55);
+      this.sandboxPresetTargetLook = new THREE.Vector3(0.04, -0.06, 0.0);
+    } else if (preset === 'controls') {
+      this.sandboxPresetTargetPos = new THREE.Vector3(-0.35, 1.18, 4.35);
+      this.sandboxPresetTargetLook = new THREE.Vector3(-0.68, 1.12, 0.08);
     } else if (preset === 'tip') {
-      // Ensure world matrices & tip frame are fresh before computing macro camera!
       this.deviceRoot.updateMatrixWorld(true);
-      this.shaft.updateShaftGeometry(
-        this.sandboxPoints,
-        this.handle.portMouthLocal,
-        this.handle.portDirLocal,
-        this.handle.portJunctionLocal,
-        this.sandboxToolInsert
-      );
-      const tipP = this.shaft.tipWorldPosition;
-      const tipT = this.shaft.tipWorldTangent;
-      const tipN = this.shaft.tipWorldNormal;
-      const tipB = this.shaft.tipWorldBinormal;
-      const look = tipP.clone().addScaledVector(tipT, 0.14);
-      const pos = look
+      this.shaft.updateShaftGeometry(this.sandboxBodyPoints, this.sandboxTipAngle);
+      const look = this.shaft.tipWorldPosition
         .clone()
-        .addScaledVector(tipT, 0.34)
-        .addScaledVector(tipB, 0.72)
-        .addScaledVector(tipN, 0.14);
-      this.sandboxPresetTargetPos = pos;
+        .multiplyScalar(0.45)
+        .addScaledVector(this.shaft.targetWorldPosition, 0.35)
+        .addScaledVector(this.shaft.jointWorldPosition, 0.20)
+        .add(new THREE.Vector3(0, 0.06, 0));
       this.sandboxPresetTargetLook = look;
+      this.sandboxPresetTargetPos = look.clone().add(new THREE.Vector3(0.14, 0.10, 3.85));
     }
   }
 
@@ -420,8 +435,10 @@ export class DexterousEngine {
   }
 
   public resetSandboxShape() {
-    this.sandboxTargetPoints = this.createDefaultSoftPoints();
+    this.sandboxBodyTargets = this.createDefaultSoftPoints();
     this.state.sandboxTipSteer = 0;
+    this.state.sandboxTool = 'none';
+    this.callbacks.onInteractiveSync?.({ sandboxTipSteer: 0, sandboxTool: 'none' });
   }
 
   public getCurrentTime(): number {
@@ -432,93 +449,142 @@ export class DexterousEngine {
     return this.renderer.domElement;
   }
 
+  private projectWorldToScreen(worldPos: THREE.Vector3): { x: number; y: number } {
+    this.tmpProj.copy(worldPos).project(this.camera);
+    const x = THREE.MathUtils.clamp(this.tmpProj.x * 0.5 + 0.5, 0.14, 0.86);
+    const y = THREE.MathUtils.clamp(-this.tmpProj.y * 0.5 + 0.5, 0.16, 0.80);
+    return { x, y };
+  }
+
   public applyCinemaAt(timeSec: number) {
     const f = evaluateCinemaFrame(timeSec);
-    this.currentHud = f.hud;
-    this.currentMacroDarken = f.macroDarken;
 
-    // 1. Update device transform & handle controls
+    // 1. Update device transform & conceptual handle controls
     this.deviceRoot.position.copy(f.devicePos);
     this.deviceRoot.rotation.copy(f.deviceRot);
     this.handle.setTriggerPull(f.triggerPull);
     this.handle.setDialAngle(f.dialAngle);
     this.handle.setStatusColor(f.statusRigidMix, f.statusPulse);
-    this.handle.setXray(f.xray);
+    this.handle.setKnobCue(f.knobCue, timeSec);
+    this.handle.setTriggerCue(f.triggerCue, timeSec);
 
-    // 2. Update shaft geometry, shader wave, working channel & distal tip
-    this.shaft.updateShaftGeometry(
-      f.shaftControlPoints,
-      this.handle.portMouthLocal,
-      this.handle.portDirLocal,
-      this.handle.portJunctionLocal,
-      f.toolInsertProgress
-    );
+    // 2. Update two-zone shaft, shader wave, tip cues & single treatment tool
     this.shaft.setShaderState({
       lockWave: f.lockWave,
       rigidState: f.rigidBase,
       isUnlocking: f.isUnlocking,
-      xray: f.xray,
+      tipHighlight: f.tipHighlight,
       time: timeSec,
     });
-    this.shaft.setTipOptics(f.ledIntensity);
-    this.shaft.setActiveTool(f.activeTool, f.toolExtend, f.toolAction);
-    this.shaft.setComplianceProbe(f.probeVisible, f.probeLocalPos, f.probePushDir);
-    this.shaft.setStabilityHalo(f.stabilityHalo);
+    this.shaft.updateShaftGeometry(f.bodyControlPoints, f.tipBendAngle);
+    this.shaft.setActiveTool(
+      f.activeTool,
+      f.toolExtend,
+      f.jawOpen,
+      f.targetVisible,
+      f.targetPinch
+    );
+    this.shaft.setFlexCue(f.flexCue, timeSec);
+    this.shaft.setTipArcCue(f.tipArcCue, timeSec);
+    this.shaft.setRigidProofCue(f.rigidProofCue, f.rigidNudgePhase);
 
-    // 3. Backdrop state reactivity
+    // 3. Serene continuous studio backdrop
     this.backdrop.uniforms.uRigidMix.value = f.backdropRigidMix;
-    this.backdrop.uniforms.uMacroDarken.value = f.macroDarken;
     this.backdrop.uniforms.uTime.value = timeSec;
 
-    // 4. Camera Framing (Seamless World <-> Macro Distal Tip Swoop!)
+    // 4. Camera framing (full uncropped view in Steps 1-3, gentle connected push-in for Step 4)
     this.tmpCamPos.copy(f.cameraPos);
     this.tmpCamTgt.copy(f.cameraTarget);
 
-    if (f.macroBlend > 0.001) {
-      const tipP = this.shaft.tipWorldPosition;
-      const tipT = this.shaft.tipWorldTangent;
-      const tipN = this.shaft.tipWorldNormal;
-      const tipB = this.shaft.tipWorldBinormal;
+    if (f.treatCameraBlend > 0.001) {
+      // Keeps locked curved shaft visible entering from upper-left while showing grasper + target clearly!
+      this.tmpTreatTgt
+        .copy(this.shaft.tipWorldPosition)
+        .multiplyScalar(0.42)
+        .addScaledVector(this.shaft.targetWorldPosition, 0.38)
+        .addScaledVector(this.shaft.jointWorldPosition, 0.20)
+        .add(new THREE.Vector3(0.0, 0.08, 0.0));
+      this.tmpTreatPos.copy(this.tmpTreatTgt).add(new THREE.Vector3(0.14, 0.12, 3.95));
 
-      const angle = f.macroSideAngle;
-      const dist = f.macroDist;
-      const forwardBias = f.activeTool === 'laser' ? 0.24 : f.activeTool === 'grasper' ? 0.17 : 0.06;
-
-      // Offset target slightly upward in world Y so tip & tools sit cleanly in the LOWER-CENTER
-      // of the card, leaving the top-right caption area 100% crisp and unobstructed!
-      this.tmpMacroTgt
-        .copy(tipP)
-        .addScaledVector(tipT, forwardBias)
-        .add(new THREE.Vector3(0.02, 0.06, 0.0));
-      this.tmpMacroPos
-        .copy(this.tmpMacroTgt)
-        .addScaledVector(tipT, Math.cos(angle) * dist)
-        .addScaledVector(tipB, Math.sin(angle) * dist)
-        .addScaledVector(tipN, 0.08);
-
-      this.tmpCamPos.lerp(this.tmpMacroPos, f.macroBlend);
-      this.tmpCamTgt.lerp(this.tmpMacroTgt, f.macroBlend);
+      this.tmpCamPos.lerp(this.tmpTreatPos, f.treatCameraBlend);
+      this.tmpCamTgt.lerp(this.tmpTreatTgt, f.treatCameraBlend);
     }
 
     this.camera.position.copy(this.tmpCamPos);
     this.camera.lookAt(this.tmpCamTgt);
+    this.camera.updateMatrixWorld();
+
+    // 5. Project active minimal on-device callouts cleanly to 2D canvas space
+    const callouts: CalloutTag[] = [];
+    const cw = f.calloutWeights;
+
+    if (cw.flexBody > 0.04) {
+      const p = this.projectWorldToScreen(
+        this.tmpVec.copy(this.shaft.midWorldPosition).add(new THREE.Vector3(-0.54, -0.06, 0))
+      );
+      callouts.push({ id: 'flexBody', label: 'Flexible body', x: p.x, y: p.y, tone: 'soft', opacity: cw.flexBody });
+    }
+    if (cw.knob > 0.04) {
+      const knobWorld = this.handle.knobAnchorLocal.clone().applyMatrix4(this.deviceRoot.matrixWorld);
+      const p = this.projectWorldToScreen(knobWorld.add(new THREE.Vector3(-0.24, 0.22, 0)));
+      callouts.push({ id: 'knob', label: 'Knob', x: p.x, y: p.y, tone: 'knob', opacity: cw.knob });
+    }
+    if (cw.bendTip > 0.04) {
+      const p = this.projectWorldToScreen(
+        this.tmpVec.copy(this.shaft.tipWorldPosition).add(new THREE.Vector3(0.62, 0.08, 0))
+      );
+      callouts.push({ id: 'bendTip', label: 'Bendable tip', x: p.x, y: p.y, tone: 'soft', opacity: cw.bendTip });
+    }
+    if (cw.trigger > 0.04) {
+      const trigWorld = this.handle.triggerAnchorLocal.clone().applyMatrix4(this.deviceRoot.matrixWorld);
+      const p = this.projectWorldToScreen(trigWorld.add(new THREE.Vector3(0.42, 0.18, 0)));
+      callouts.push({ id: 'trigger', label: 'Trigger', x: p.x, y: p.y, tone: 'rigid', opacity: cw.trigger });
+    }
+    if (cw.frozen > 0.04) {
+      const p = this.projectWorldToScreen(
+        this.tmpVec.copy(this.shaft.midWorldPosition).add(new THREE.Vector3(-0.56, -0.10, 0))
+      );
+      callouts.push({ id: 'frozen', label: 'Locked rigid', x: p.x, y: p.y, tone: 'rigid', opacity: cw.frozen });
+    }
+    if (cw.treat > 0.04) {
+      const p = this.projectWorldToScreen(
+        this.tmpVec.copy(this.shaft.targetWorldPosition).add(new THREE.Vector3(0.05, -0.30, 0))
+      );
+      callouts.push({ id: 'treat', label: 'Treatment', x: p.x, y: p.y, tone: 'treat', opacity: cw.treat });
+    }
+
+    this.currentHud = {
+      ...f.hud,
+      callouts,
+    };
   }
 
   private stepSandbox(dt: number) {
     this.elapsedReal += dt;
 
-    // Smooth trigger pull
+    // Tactile rigid-resistance micro-shake if user tries bending while frozen rigid!
+    let rigidBounceHint = false;
+    if (this.sandboxRigidBounce > 0) {
+      this.sandboxRigidBounce = Math.max(0, this.sandboxRigidBounce - dt);
+      rigidBounceHint = true;
+      const vib = Math.sin(this.elapsedReal * 55) * 0.018 * (this.sandboxRigidBounce / 0.65);
+      this.deviceRoot.position.set(-0.32 + vib, 0.44, 0.0);
+    } else {
+      this.deviceRoot.position.set(-0.32, 0.44, 0.0);
+    }
+
+    // Smooth trigger squeeze
     const targetTrig = this.state.sandboxRigid ? 1 : 0;
     this.sandboxTrigger = THREE.MathUtils.lerp(this.sandboxTrigger, targetTrig, 1 - Math.exp(-dt * 12));
     this.handle.setTriggerPull(this.sandboxTrigger);
 
-    // Stiffness transition wave animation
+    // Traveling stiffness wave on toggle
     let pulse = 0;
     if (this.sandboxLockTimer >= 0) {
       this.sandboxLockTimer += dt;
       const dur = 0.85;
       const w = Math.min(1, this.sandboxLockTimer / dur);
-      this.sandboxLockWave = THREE.MathUtils.lerp(-0.18, 1.28, w);
+      this.sandboxLockWave = THREE.MathUtils.lerp(-0.14, 1.24, w);
       this.sandboxRigidBase = this.sandboxIsUnlocking ? (w > 0.5 ? 0 : 1) : (w > 0.5 ? 1 : 0);
       pulse = Math.sin(w * Math.PI);
       if (w >= 1) {
@@ -528,87 +594,70 @@ export class DexterousEngine {
       }
     }
 
-    // Steering dial & active distal tip offset
-    const steer = this.state.sandboxTipSteer;
-    this.handle.setDialAngle(steer * 1.6);
+    // Steering knob & tip bend (frozen solid when rigid!)
+    if (!this.state.sandboxRigid) {
+      const targetTip = this.state.sandboxTipSteer * 1.16;
+      this.sandboxTipAngle = THREE.MathUtils.lerp(this.sandboxTipAngle, targetTip, 1 - Math.exp(-dt * 10));
+    }
+    this.handle.setDialAngle((this.sandboxTipAngle / 1.16) * 1.05);
+    this.handle.setKnobCue(this.dragMode === 'knob' ? 0.9 : 0, this.elapsedReal);
+    this.handle.setTriggerCue(0, this.elapsedReal);
 
-    // Smoothly interpolate shaft points (plus gentle breath when soft)
-    const softSway = this.state.sandboxRigid ? 0 : Math.sin(this.elapsedReal * 1.8) * 0.04;
-    for (let i = 0; i < this.sandboxPoints.length; i++) {
-      const target = this.sandboxTargetPoints[i].clone();
+    // Smooth body spline interpolation (gentle sway only when soft; frozen dead still when rigid!)
+    const softSway = this.state.sandboxRigid ? 0 : Math.sin(this.elapsedReal * 2.1) * 0.028;
+    for (let i = 0; i < this.sandboxBodyPoints.length; i++) {
+      const target = this.sandboxBodyTargets[i].clone();
       if (i >= 2 && !this.state.sandboxRigid) {
-        target.x += softSway * (i / 6);
+        target.x += softSway * (i / 4);
       }
-      if (i === 5) {
-        target.x += steer * 0.22;
-        target.z += Math.abs(steer) * 0.16;
-      } else if (i === 6) {
-        target.x += steer * 0.52;
-        target.y += Math.abs(steer) * 0.24;
-        target.z += Math.abs(steer) * 0.32;
-      }
-      const rate = this.state.sandboxRigid ? 14 : 9;
-      this.sandboxPoints[i].lerp(target, 1 - Math.exp(-dt * rate));
+      const rate = this.state.sandboxRigid ? 16 : 9;
+      this.sandboxBodyPoints[i].lerp(target, 1 - Math.exp(-dt * rate));
     }
 
-    // X-ray, working channel, LEDs & surgical tools
-    const xrayTarget = this.state.sandboxXray ? 0.92 : 0;
-    this.sandboxXrayVal = THREE.MathUtils.lerp(this.sandboxXrayVal, xrayTarget, 1 - Math.exp(-dt * 8));
-    this.handle.setXray(this.sandboxXrayVal);
-
-    const chTarget = this.state.sandboxXray || this.state.sandboxTool !== 'none' ? 1 : 0;
-    this.sandboxToolInsert = THREE.MathUtils.lerp(this.sandboxToolInsert, chTarget, 1 - Math.exp(-dt * 5));
-
-    const ledTarget = this.state.sandboxLed ? 1 : 0;
-    this.sandboxLedVal = THREE.MathUtils.lerp(this.sandboxLedVal, ledTarget, 1 - Math.exp(-dt * 8));
-
-    const extTarget = this.state.sandboxTool !== 'none' ? 1 : 0;
-    this.sandboxToolExtend = THREE.MathUtils.lerp(this.sandboxToolExtend, extTarget, 1 - Math.exp(-dt * 8));
-
-    // Animated action for sandbox tools (grasper bites smoothly; laser fires steadily)
-    const toolAction =
-      this.state.sandboxTool === 'grasper'
-        ? 0.5 + 0.5 * Math.sin(this.elapsedReal * 3.8)
-        : this.state.sandboxTool === 'laser'
-          ? 1.0
-          : 0.0;
-
-    // Darken macro backdrop slightly if user zooms right into tip with LED/laser on!
-    const distToTip = this.camera.position.distanceTo(this.shaft.tipWorldPosition);
-    const wantsMacroBg =
-      distToTip < 1.9 && (this.state.sandboxLed || this.state.sandboxTool !== 'none') ? 1 : 0;
-    this.sandboxMacroDarken = THREE.MathUtils.lerp(
-      this.sandboxMacroDarken,
-      wantsMacroBg,
-      1 - Math.exp(-dt * 5)
+    // Treatment tool & translucent target node
+    const treatOn = this.state.sandboxTool === 'grasper';
+    this.sandboxToolExtend = THREE.MathUtils.lerp(
+      this.sandboxToolExtend,
+      treatOn ? 1 : 0,
+      1 - Math.exp(-dt * 8)
     );
-    this.currentMacroDarken = this.sandboxMacroDarken;
+    this.sandboxTargetVis = THREE.MathUtils.lerp(
+      this.sandboxTargetVis,
+      treatOn ? 1 : 0,
+      1 - Math.exp(-dt * 7)
+    );
+
+    const biteCycle = 0.5 + 0.5 * Math.sin(this.elapsedReal * 2.8);
+    const jawOpen = treatOn ? THREE.MathUtils.lerp(0.18, 0.95, biteCycle) : 0;
+    const targetPinch = treatOn ? Math.max(0, 1 - biteCycle * 1.7) : 0;
 
     this.handle.setStatusColor(this.sandboxTrigger, pulse);
-    this.shaft.updateShaftGeometry(
-      this.sandboxPoints,
-      this.handle.portMouthLocal,
-      this.handle.portDirLocal,
-      this.handle.portJunctionLocal,
-      this.sandboxToolInsert
-    );
     this.shaft.setShaderState({
       lockWave: this.sandboxLockWave,
       rigidState: this.sandboxRigidBase,
       isUnlocking: this.sandboxIsUnlocking,
-      xray: this.sandboxXrayVal,
+      tipHighlight: this.dragMode === 'knob' ? 0.85 : 0,
       time: this.elapsedReal,
     });
-    this.shaft.setTipOptics(this.sandboxLedVal);
-    this.shaft.setActiveTool(this.state.sandboxTool, this.sandboxToolExtend, toolAction);
-    this.shaft.setComplianceProbe(0, new THREE.Vector3(), new THREE.Vector3(1, 0, 0));
-    this.shaft.setStabilityHalo(this.state.sandboxRigid ? 0.5 : 0);
+    this.shaft.updateShaftGeometry(this.sandboxBodyPoints, this.sandboxTipAngle);
+    this.shaft.setActiveTool(
+      this.sandboxToolExtend > 0.02 ? 'grasper' : 'none',
+      this.sandboxToolExtend,
+      jawOpen,
+      this.sandboxTargetVis,
+      targetPinch
+    );
+    // Subtle pulsing drag cue on soft mid-shaft inviting direct bending!
+    this.shaft.setFlexCue(!this.state.sandboxRigid && this.dragMode !== 'shaft' ? 0.65 : 0, this.elapsedReal);
+    this.shaft.setTipArcCue(this.dragMode === 'knob' ? 0.85 : 0, this.elapsedReal);
+    this.shaft.setRigidProofCue(
+      this.state.sandboxRigid && !treatOn ? (rigidBounceHint ? 1.0 : 0.45) : 0,
+      rigidBounceHint ? 0.5 : 0
+    );
 
     this.backdrop.uniforms.uRigidMix.value = this.sandboxTrigger;
-    this.backdrop.uniforms.uMacroDarken.value = this.sandboxMacroDarken;
     this.backdrop.uniforms.uTime.value = this.elapsedReal;
 
-    // Smoothly glide camera if a preset button was clicked
     if (this.sandboxPresetTargetPos && this.sandboxPresetTargetLook) {
       const k = 1 - Math.exp(-dt * 7);
       this.camera.position.lerp(this.sandboxPresetTargetPos, k);
@@ -622,26 +671,23 @@ export class DexterousEngine {
 
     this.currentHud = {
       time: this.elapsedReal,
-      beat: STORY_BEATS[this.state.sandboxRigid ? 3 : 0],
+      beat: STORY_BEATS[this.state.sandboxRigid ? (treatOn ? 3 : 2) : 0],
       badgeState: this.state.sandboxRigid ? 'rigid' : 'soft',
       badgeProgress: this.sandboxTrigger,
       captionOpacity: 1,
-      toolLabel:
-        this.state.sandboxTool === 'grasper'
-          ? 'Micro-Grasper Forceps'
-          : this.state.sandboxTool === 'laser'
-            ? 'Surgical Laser Fiber'
-            : null,
+      toolLabel: treatOn ? 'Micro-Grasper Treatment' : null,
       mode: 'sandbox',
+      callouts: [],
+      rigidBounceHint,
     };
   }
 
   private emitHud(force = false) {
     if (!this.callbacks.onHudUpdate) return;
     const now = performance.now();
-    if (force || now - this.lastHudEmit > 40) {
+    if (force || now - this.lastHudEmit > 36) {
       this.lastHudEmit = now;
-      this.callbacks.onHudUpdate(this.currentHud, this.currentMacroDarken);
+      this.callbacks.onHudUpdate(this.currentHud);
     }
   }
 
@@ -650,7 +696,6 @@ export class DexterousEngine {
     const tick = (now: number) => {
       if (this.isDisposed) return;
       this.rafId = requestAnimationFrame(tick);
-
       if (this.isExporting) return;
 
       const dt = Math.min(0.05, Math.max(0.001, (now - this.lastNow) / 1000));
@@ -672,8 +717,8 @@ export class DexterousEngine {
   }
 
   /**
-   * Exports a crisp full-loop video (1:1 1080x1080 hero card OR 16:9 1920x1080 pitch deck)
-   * with the 3D render AND Swiss-medtech typography + Soft/Rigid state badge composited cleanly!
+   * Exports a crisp 16-second seamless 1080p video loop (1:1 hero or 16:9 pitch deck)
+   * with Swiss typography, on-device callout pills, and Soft/Rigid state badge composited!
    */
   public async exportVideo(options: {
     aspect: '1:1' | '16:9';
@@ -686,7 +731,6 @@ export class DexterousEngine {
     const outW = options.aspect === '1:1' ? 1080 : 1920;
     const outH = 1080;
 
-    // Pick best supported browser video codec (MP4 H.264 first, then WebM VP9/VP8)
     const candidates = [
       { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
       { mime: 'video/mp4', ext: 'mp4' },
@@ -698,7 +742,6 @@ export class DexterousEngine {
       candidates.find((c) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c.mime)) ??
       candidates[candidates.length - 1];
 
-    // Save current renderer dimensions & mode
     const prevW = this.container.clientWidth;
     const prevH = this.container.clientHeight;
     const prevPR = this.renderer.getPixelRatio();
@@ -710,7 +753,6 @@ export class DexterousEngine {
     this.renderer.setPixelRatio(1);
     this.resize(outW, outH);
 
-    // Offscreen 2D composite canvas (WebGL render + crisp typography HUD)
     const compCanvas = document.createElement('canvas');
     compCanvas.width = outW;
     compCanvas.height = outH;
@@ -748,12 +790,11 @@ export class DexterousEngine {
         ctx.drawImage(this.renderer.domElement, 0, 0, outW, outH);
 
         if (includeCaptions) {
-          this.drawExportHud(ctx, outW, outH, this.currentHud, this.currentMacroDarken);
+          this.drawExportHud(ctx, outW, outH, this.currentHud);
         }
 
         options.onProgress?.(Math.round(((i + 1) / totalFrames) * 100));
 
-        // Pace in real time so MediaRecorder timestamps match exact 26s duration smoothly
         const elapsed = performance.now() - frameStart;
         const waitMs = Math.max(4, frameIntervalMs - elapsed);
         await new Promise((r) => setTimeout(r, waitMs));
@@ -764,7 +805,6 @@ export class DexterousEngine {
 
     const blob = await donePromise;
 
-    // Restore live viewport state
     this.renderer.setPixelRatio(prevPR);
     this.resize(prevW, prevH);
     this.state.mode = prevMode;
@@ -776,103 +816,88 @@ export class DexterousEngine {
     const suffix = options.aspect === '1:1' ? 'hero-1x1' : 'pitch-16x9';
     return {
       blob,
-      filename: `dexterous-ent-scope-${suffix}.${picked.ext}`,
+      filename: `dexterous-scope-4step-${suffix}.${picked.ext}`,
       mimeType: picked.mime,
     };
   }
 
-  private drawExportHud(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    hud: HudSnapshot,
-    macroDarken: number
-  ) {
+  private drawExportHud(ctx: CanvasRenderingContext2D, w: number, h: number, hud: HudSnapshot) {
     const scale = h / 1080;
     const pad = 54 * scale;
-    const isDark = macroDarken > 0.42;
 
     ctx.save();
 
-    // 1. Top-Right Kinetic Swiss Caption (Zero collision with device!)
+    // 1. Top-Right Minimal Step Headline
     ctx.globalAlpha = hud.captionOpacity;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
 
-    ctx.font = `600 ${Math.round(32 * scale)}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
-    ctx.fillStyle = isDark ? 'rgba(248, 251, 255, 0.96)' : '#16243E';
+    ctx.font = `600 ${Math.round(32 * scale)}px "Satoshi", "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
+    ctx.fillStyle = '#141f35';
     ctx.fillText(hud.beat.headline, w - pad, pad);
 
     ctx.font = `400 ${Math.round(20 * scale)}px "Inter", system-ui, sans-serif`;
-    ctx.fillStyle = isDark ? 'rgba(205, 224, 248, 0.82)' : 'rgba(22, 36, 62, 0.65)';
+    ctx.fillStyle = 'rgba(20, 31, 53, 0.62)';
     ctx.fillText(hud.beat.subline, w - pad, pad + 42 * scale);
 
-    // Optional tool badge in Beat 6
-    if (hud.toolLabel) {
+    // 2. On-Device 3D-Projected Minimal Callout Pills
+    for (const c of hud.callouts) {
+      if (c.opacity < 0.05) continue;
+      ctx.save();
+      ctx.globalAlpha = c.opacity;
       ctx.font = `600 ${Math.round(18 * scale)}px "Inter", system-ui, sans-serif`;
-      const tw = ctx.measureText(hud.toolLabel).width + 36 * scale;
-      const th = 36 * scale;
-      const tx = w - pad - tw;
-      const ty = pad + 82 * scale;
-      ctx.fillStyle = 'rgba(20, 216, 162, 0.16)';
-      this.roundRect(ctx, tx, ty, tw, th, 999);
+      const tw = ctx.measureText(c.label).width + 44 * scale;
+      const th = 38 * scale;
+      const cx = c.x * w - tw / 2;
+      const cy = c.y * h - th / 2;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      this.roundRect(ctx, cx, cy, tw, th, 999);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(20, 216, 162, 0.55)';
+      ctx.strokeStyle = 'rgba(20, 31, 53, 0.14)';
       ctx.lineWidth = 1.5 * scale;
       ctx.stroke();
-      ctx.fillStyle = '#5cf0c5';
-      ctx.textAlign = 'center';
+
+      const dotCol =
+        c.tone === 'rigid' ? '#2850a7' : c.tone === 'treat' ? '#129870' : '#dc4c3e';
+      ctx.beginPath();
+      ctx.arc(cx + 18 * scale, cy + th / 2, 5 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = dotCol;
+      ctx.fill();
+
+      ctx.fillStyle = '#141f35';
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(hud.toolLabel, tx + tw / 2, ty + th / 2 + 1 * scale);
+      ctx.fillText(c.label, cx + 30 * scale, cy + th / 2 + 1 * scale);
+      ctx.restore();
     }
 
-    // 2. Bottom-Right Glassmorphic State Pill ("Soft state" <-> "Rigid state")
+    // 3. Bottom-Right State Badge (Flexible <-> Rigid)
     ctx.globalAlpha = 1;
-    const pillW = 212 * scale;
-    const pillH = 54 * scale;
+    const isRigid = hud.badgeState === 'rigid';
+    const label = isRigid ? 'Rigid' : 'Flexible';
+    const pillW = 166 * scale;
+    const pillH = 50 * scale;
     const px = w - pad - pillW;
     const py = h - pad - pillH;
 
-    const isRigid = hud.badgeState === 'rigid';
-    ctx.fillStyle = isRigid
-      ? isDark
-        ? 'rgba(59, 122, 255, 0.24)'
-        : 'rgba(213, 224, 246, 0.92)'
-      : 'rgba(253, 225, 221, 0.94)';
-    this.roundRect(ctx, px, py, pillW, pillH, 14 * scale);
+    ctx.fillStyle = isRigid ? 'rgba(226, 235, 250, 0.94)' : 'rgba(253, 236, 233, 0.94)';
+    this.roundRect(ctx, px, py, pillW, pillH, 999);
     ctx.fill();
-
-    ctx.strokeStyle = isRigid
-      ? isDark
-        ? 'rgba(116, 175, 255, 0.5)'
-        : 'rgba(59, 122, 255, 0.25)'
-      : 'rgba(239, 84, 70, 0.28)';
+    ctx.strokeStyle = isRigid ? 'rgba(40, 80, 167, 0.25)' : 'rgba(220, 76, 62, 0.26)';
     ctx.lineWidth = 1.5 * scale;
     ctx.stroke();
 
-    // Status indicator dot
     ctx.beginPath();
     ctx.arc(px + 26 * scale, py + pillH / 2, 6 * scale, 0, Math.PI * 2);
-    ctx.fillStyle = isRigid ? (isDark ? '#70aaff' : '#3558b8') : '#eb5244';
+    ctx.fillStyle = isRigid ? '#2850a7' : '#dc4c3e';
     ctx.fill();
 
     ctx.font = `600 ${Math.round(21 * scale)}px "Inter", system-ui, sans-serif`;
-    ctx.fillStyle = isRigid ? (isDark ? '#e6f0ff' : '#233b7a') : '#c93e31';
+    ctx.fillStyle = isRigid ? '#1f3d7c' : '#b7382c';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isRigid ? 'Rigid state' : 'Soft state', px + 44 * scale, py + pillH / 2 + 1 * scale);
-
-    // 3. Subtle Bottom-Left Minimal Progress Hairline
-    const barW = 140 * scale;
-    const barH = 4 * scale;
-    const bx = pad;
-    const by = h - pad - 12 * scale;
-    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(22,36,62,0.12)';
-    this.roundRect(ctx, bx, by, barW, barH, 999);
-    ctx.fill();
-    ctx.fillStyle = isRigid ? (isDark ? '#70aaff' : '#1b2b4b') : '#ef5446';
-    this.roundRect(ctx, bx, by, barW * (hud.time / TOTAL_DURATION), barH, 999);
-    ctx.fill();
+    ctx.fillText(label, px + 44 * scale, py + pillH / 2 + 1 * scale);
 
     ctx.restore();
   }
