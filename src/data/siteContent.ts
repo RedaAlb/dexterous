@@ -1,6 +1,10 @@
+export { NEWS_ARTICLES as NEWS_ITEMS } from './newsArticles';
+export type { NewsArticle as NewsItem } from './newsArticles';
+
 export interface PartnerItem {
   name: string;
   url: string;
+  logo: string;
 }
 
 export interface StakeholderBenefit {
@@ -15,19 +19,10 @@ export interface TeamMember {
   name: string;
   role: string;
   group: 'core' | 'advisory';
-  initials: string;
+  photo: string;
+  linkedin?: string;
   tagline: string;
   bio: string;
-}
-
-export interface NewsItem {
-  slug: string;
-  title: string;
-  category: 'News' | 'Fundraising';
-  summary?: string;
-  image: string;
-  imageAlt: string;
-  externalUrl: string;
 }
 
 export interface TechStep {
@@ -43,13 +38,11 @@ export interface ApplicationItem {
   status: 'Current' | 'Future';
   title: string;
   description: string;
-  image: string;
-  imageAlt: string;
 }
 
 export const BRAND_CONTACT = {
   emailDisplay: 'info@dex-endo.com',
-  emailHref: 'mailto:info@dexterousendoscopes.com',
+  emailHref: 'mailto:info@dex-endo.com',
   linkedin: 'https://www.linkedin.com/company/dexterousendoscopes/posts/?feedView=all',
   swissOffice: {
     lines: [
@@ -75,17 +68,34 @@ export const BRAND_CONTACT = {
 };
 
 export const PARTNERS: PartnerItem[] = [
-  { name: 'FIT', url: 'https://www.fondation-fit.ch/' },
-  { name: 'Innosuisse', url: 'https://www.innosuisse.admin.ch/' },
-  { name: 'Venturelab', url: 'https://www.venturelab.swiss/' },
-  { name: 'Venture Kick', url: 'https://www.venturekick.ch/' },
-  { name: 'HSG START Accelerator', url: 'https://www.hsgstartaccelerator.org/' },
-  { name: 'NTN Robotics', url: 'https://www.ntnrobotics.com/' },
-  { name: 'EPFL Innovate4Life', url: 'https://www.epfl.ch/schools/sv/innovate4life/' },
-  { name: 'EPFL LIS', url: 'https://www.epfl.ch/labs/lis/' },
-  { name: 'BRIDGE', url: 'https://www.bridge.ch/' },
-  { name: 'CHUV', url: 'https://www.chuv.ch/' },
-  { name: 'SNSF', url: 'https://www.snf.ch/' },
+  { name: 'EPFL', url: 'https://www.epfl.ch/labs/lis/', logo: '/assets/partners/epfl.webp' },
+  { name: 'CHUV', url: 'https://www.chuv.ch/', logo: '/assets/partners/chuv.webp' },
+  {
+    name: 'Innosuisse Innovation Project',
+    url: 'https://www.innosuisse.admin.ch/en',
+    logo: '/assets/partners/innosuisse-innovation.webp',
+  },
+  { name: 'SNSF', url: 'https://www.snf.ch/en', logo: '/assets/partners/snsf.webp' },
+  { name: 'BRIDGE', url: 'https://www.bridge.ch/', logo: '/assets/partners/bridge.webp' },
+  { name: 'FIT', url: 'https://www.fondation-fit.ch/', logo: '/assets/partners/fit.png' },
+  { name: 'Venture Kick', url: 'https://www.venturekick.ch/', logo: '/assets/partners/venture-kick.webp' },
+  { name: 'Venturelab', url: 'https://www.venturelab.swiss/', logo: '/assets/partners/venturelab.webp' },
+  {
+    name: 'EPFL Innovate4Life',
+    url: 'https://www.epfl.ch/schools/sv/innovate4life/',
+    logo: '/assets/partners/epfl-innovate4life.webp',
+  },
+  { name: 'NTN Robotics', url: 'https://ntnrobotics.com/en/', logo: '/assets/partners/ntn-robotics.webp' },
+  {
+    name: 'HSG START Accelerator',
+    url: 'https://www.hsgstartaccelerator.org/',
+    logo: '/assets/partners/hsg-start-accelerator.webp',
+  },
+  {
+    name: 'Innosuisse Core Coaching',
+    url: 'https://www.innosuisse.admin.ch/en',
+    logo: '/assets/partners/innosuisse-coaching.webp',
+  },
 ];
 
 export const HOME_COPY = {
@@ -148,14 +158,10 @@ export const CLINICAL_NEED_COPY = {
     {
       label: 'Rigid endoscopes',
       text: 'Can’t bend to navigate into confined spaces, forcing surgeons to switch tools or resort to open surgery, raising risks for patients and tripling procedure time.',
-      image: '/images/sinus-rigid-scope.jpg',
-      imageAlt: 'Straight rigid metallic endoscope stopped by a curved frosted glass anatomical channel',
     },
     {
       label: 'Soft endoscopes',
       text: 'Offer better reach but lack the applied force and precision needed for accurate dissection, especially in tougher tissues such as bone or tumors. In addition, they often require two surgeons to operate simultaneously, increasing both complexity and cost.',
-      image: '/images/larynx-anatomy-studio.jpg',
-      imageAlt: 'Flexible endoscopic catheter curving inside a translucent frosted glass anatomical model',
     },
   ],
   larynxEyebrow: 'Challenge in larynx surgeries',
@@ -196,7 +202,7 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'In the soft state, the variable stiffness ENTscope can safely access difficult-to-reach areas thanks to a tendon-driven bendable tip.',
     state: 'soft',
-    beatTime: 6.2,
+    beatTime: 4.95,
   },
   {
     step: 2,
@@ -204,7 +210,7 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'In its rigid state, the ENTscope holds its shape to provide precise control and reduce buckling, enabling stronger force application.',
     state: 'rigid',
-    beatTime: 8.85,
+    beatTime: 7.75,
   },
   {
     step: 3,
@@ -212,7 +218,7 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'The ENTscope’s working channel enables the use of forceps or lasers to grasp and treat tissue. A bendable tendon-driven tip, integrated camera and light, and ergonomic handle provide precise control.',
     state: 'rigid',
-    beatTime: 12.85,
+    beatTime: 10.15,
   },
   {
     step: 4,
@@ -220,14 +226,14 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'Using the lever, the ENTscope transitions between rigid and soft states in under a second, giving surgeons flexible control at every stage of the procedure.',
     state: 'soft',
-    beatTime: 15.05,
+    beatTime: 11.98,
   },
   {
     step: 5,
     title: 'The surgeon retracts the variable-stiffness ENTscope',
     description: 'The device is designed to keep the entire procedure minimally invasive.',
     state: 'soft',
-    beatTime: 1.3,
+    beatTime: 0.95,
   },
 ];
 
@@ -238,8 +244,6 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Sinus & larynx surgeries',
     description:
       'Rigid endoscopes have limited reach and soft endoscopes are limited by a low applied force due to buckling.',
-    image: '/images/larynx-anatomy-studio.jpg',
-    imageAlt: 'Translucent frosted glass sinus and upper airway passage with variable stiffness endoscope',
   },
   {
     number: '02',
@@ -247,8 +251,6 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Guidewires',
     description:
       'Buckling limits pushability, and excessive flexibility often prevents advancing a stent along the guidewire.',
-    image: '/images/app-guidewires.jpg',
-    imageAlt: 'Translucent frosted glass vascular junction with slim metallic variable stiffness guidewire',
   },
   {
     number: '03',
@@ -256,8 +258,6 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Ureter & kidney surgeries',
     description:
       'Doctors lose time when switching between rigid and flexible ureteroscopes during stone removal in the ureter and kidney.',
-    image: '/images/app-urology.jpg',
-    imageAlt: 'Translucent frosted glass kidney calyx vessel with flexible titanium-tipped ureteroscope',
   },
   {
     number: '04',
@@ -265,8 +265,6 @@ export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
     title: 'Catheter ablations',
     description:
       'Low applied force leads to poor-quality ablation and increases the risk of cardiac arrhythmia recurrence.',
-    image: '/images/news-founded-tradeoff.jpg',
-    imageAlt: 'Minimalist studio contrast of rigid steel shaft and curved braided surgical catheter on alabaster stone',
   },
 ];
 
@@ -289,7 +287,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Dr. Yegor Piskarev',
     role: 'Co-founder & CEO',
     group: 'core',
-    initials: 'YP',
+    photo: '/assets/team/yegor-piskarev.webp',
+    linkedin: 'https://www.linkedin.com/in/yegor-piskarev/',
     tagline: 'Years in operating rooms, seeing the problem first-hand',
     bio: "For over 7 years, Yegor has developed variable stiffness medical devices for research and industry while observing procedures in ORs, from sinus to kidney surgery. He pairs that first-hand clinical view of surgeons' pain points with the engineering skills to turn them into devices that work.",
   },
@@ -298,7 +297,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Dr. Yi Sun',
     role: 'Co-founder & CTO',
     group: 'core',
-    initials: 'YS',
+    photo: '/assets/team/yi-sun.webp',
+    linkedin: 'https://www.linkedin.com/in/yi-sun-a1b622b0/',
     tagline: 'Turned down a professorship in Tokyo to build Dexterous Endoscopes',
     bio: 'Yi has spent 14 years building medical robots and minimally invasive devices in Switzerland, Singapore, Australia and Japan, and is first author of two papers in Science journals. He co-invented our variable stiffness technology and turns it into devices surgeons can use.',
   },
@@ -307,7 +307,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Dr. Mohammad Albatat',
     role: 'COO',
     group: 'core',
-    initials: 'MA',
+    photo: '/assets/team/mohammad-albatat.webp',
+    linkedin: 'https://www.linkedin.com/in/mohammad-albatat/',
     tagline: 'Has seen the inside of 30 medtech companies',
     bio: 'Mohammad has 10+ years in medical devices. He has co-founded and advised multiple medtech startups on their way to clinic and market, and led operations at a medtech consultancy that supported 30+ companies along their journey. He pulls R&D, operations, clinical and regulatory work into one plan, and now leads operations at Dexterous Endoscopes.',
   },
@@ -316,7 +317,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Dr. Rémi Charrier',
     role: 'QA/RA Manager',
     group: 'core',
-    initials: 'RC',
+    photo: '/assets/team/remi-charrier.webp',
+    linkedin: 'https://www.linkedin.com/in/remicharrier/',
     tagline: 'Led quality and regulatory at 3 medtech startups. One became a unicorn',
     bio: 'Rémi has spent 20+ years in medtech, including as CEO of a radiotherapy software company and as business development director of an established Swiss medical device firm. He also trains Swiss deep-tech founders for Innosuisse, and now builds our quality system and leads our path to clearance.',
   },
@@ -325,7 +327,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Didier Cowling',
     role: 'Business Strategy & Investor Relations',
     group: 'advisory',
-    initials: 'DC',
+    photo: '/assets/team/didier-cowling.webp',
+    linkedin: 'https://www.linkedin.com/in/lifesciencesexpert/',
     tagline: 'Founded a medtech company with CHF 200M in annual sales',
     bio: 'Founder of Kuros Biosciences, and since then chair or board member of several Swiss medtech startups. He advises us on strategy, fundraising and investors.',
   },
@@ -334,7 +337,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Prof. Dario Floreano',
     role: 'Product & Innovation',
     group: 'advisory',
-    initials: 'DF',
+    photo: '/assets/team/dario-floreano.webp',
+    linkedin: 'https://www.linkedin.com/in/dfloreano/',
     tagline: "Has turned his lab's research into six startups, including one exit",
     bio: "Dario directs EPFL's Laboratory of Intelligent Systems, where our technology was born, and is one of Europe's leading robotics researchers. Six startups have come out of his lab, including senseFly, acquired by Parrot, and Flyability, a global leader in inspection drones. Together they have raised over USD 45M.",
   },
@@ -343,7 +347,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Daniel Shoukier',
     role: 'Quality & Regulatory',
     group: 'advisory',
-    initials: 'DS',
+    photo: '/assets/team/daniel-shoukier.webp',
+    linkedin: 'https://www.linkedin.com/in/daniel-shoukier/',
     tagline: '20+ years getting medical devices certified',
     bio: 'Former regulatory affairs head at Novo Nordisk and Olympus, and a lead auditor for notified bodies for over a decade. He knows what reviewers look for.',
   },
@@ -352,7 +357,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Mr. Oliver Wiseman',
     role: 'Urology Clinical Advisor',
     group: 'advisory',
-    initials: 'OW',
+    photo: '/assets/team/oliver-wiseman.webp',
+    linkedin: 'https://www.linkedin.com/in/oliver-wiseman-66a28512/',
     tagline: 'Leading endourologist at Cambridge',
     bio: "Consultant urological surgeon at Addenbrooke's Hospital, with a track record of bringing new endourology technologies into clinical practice alongside major device manufacturers.",
   },
@@ -361,7 +367,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Prof. Ben Turney',
     role: 'Urology Clinical Advisor',
     group: 'advisory',
-    initials: 'BT',
+    photo: '/assets/team/ben-turney.webp',
+    linkedin: 'https://www.linkedin.com/in/bwturney/',
     tagline: 'Leading kidney stone surgeon at Oxford',
     bio: 'Consultant urological surgeon at the John Radcliffe Hospital and academic at the University of Oxford. He regularly advises leading medtech companies on new stone treatment devices.',
   },
@@ -370,7 +377,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Dr. Antoine Reinhard',
     role: 'ENT Clinical Advisor',
     group: 'advisory',
-    initials: 'AR',
+    photo: '/assets/team/antoine-reinhard.webp',
+    linkedin: 'https://www.linkedin.com/in/antoine-reinhard-3a35128a/',
     tagline: "One of the world's leading sinus and skull base surgeons",
     bio: 'Head of Rhinology at Lausanne University Hospital (CHUV), Antoine develops new minimally invasive approaches to sinus and skull base surgery. As our ENT clinical advisor, he shapes how the scope is designed and used in the OR.',
   },
@@ -379,92 +387,10 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Dr. Nicolas Glasson',
     role: 'ENT Clinical Advisor',
     group: 'advisory',
-    initials: 'NG',
+    photo: '/assets/team/nicolas-glasson.webp',
+    linkedin: 'https://www.linkedin.com/in/nicolas-glasson-a52551349/',
     tagline: 'ENT surgeon with international training',
     bio: 'An ENT surgeon from Lausanne University Hospital (CHUV) specialising in rhinology and reconstructive surgery, Nicolas is currently continuing his training in Australia.',
-  },
-];
-
-export const NEWS_ITEMS: NewsItem[] = [
-  {
-    slug: 'pitching-at-swissnex-startup-camp-in-san-francisco',
-    title: 'Pitching at Swissnex Startup Camp in San Francisco',
-    category: 'News',
-    summary:
-      'Dexterous Endoscopes was one of 10 Swiss startups selected for the Innosuisse Startup Camp at Swissnex in San Francisco, pitching its variable stiffness endoscope to the Bay Area innovation community.',
-    image: '/images/news-swissnex-sf.jpg',
-    imageAlt: 'Sunlit architectural glass innovation pavilion overlooking San Francisco Bay',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/pitching-at-swissnex-startup-camp-in-san-francisco',
-  },
-  {
-    slug: 'dexterous-endoscopes-named-top100-swiss-startup-newcomer-of-the-year-2026',
-    title: 'Dexterous Endoscopes named Top100 Swiss Startup Newcomer of the Year 2026',
-    category: 'News',
-    summary:
-      'Dexterous Endoscopes won the Newcomer of the Year award, recognising the best newcomer in the Top100 Swiss Startup ranking 2026, at the award night in Zurich.',
-    image: '/images/news-top100-zurich.jpg',
-    imageAlt: 'Minimalist brushed titanium and dark navy geometric sculpture in a Zurich architectural hall',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/dexterous-endoscopes-named-top100-swiss-startup-newcomer-of-the-year-2026',
-  },
-  {
-    slug: 'fit-supports-dexterous-endoscopes-with-a-chf-100k-tech-seed-loan',
-    title: 'FIT supports Dexterous Endoscopes with a CHF 100k Tech Seed loan',
-    category: 'Fundraising',
-    summary:
-      'The Foundation for Innovation and Technology (FIT) has granted Dexterous Endoscopes a CHF 100,000 Tech Seed loan to continue preclinical trials and prepare the regulatory and industrialisation stages of its variable stiffness endoscope.',
-    image: '/images/news-fit-seed.jpg',
-    imageAlt: 'Precision machined titanium micro-endoscope collars and sapphire lens arranged on a cleanroom tray',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/fit-supports-dexterous-endoscopes-with-a-chf-100k-tech-seed-loan',
-  },
-  {
-    slug: 'our-new-home-biopole-supported-by-the-biopole-starting-fund',
-    title: 'Our new home: Biopôle, supported by the Biopôle Starting Fund',
-    category: 'Fundraising',
-    summary:
-      'Dexterous Endoscopes has opened its office at Biopôle in Lausanne and has been awarded CHF 63,000 from the Biopôle Starting Fund.',
-    image: '/images/news-epfl-feature.jpg',
-    imageAlt: 'Contemporary sunlit white concrete and glass innovation campus architecture in Lausanne',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/our-new-home-biopole-supported-by-the-biopole-starting-fund',
-  },
-  {
-    slug: 'featured-in-founded---the-trade-off-surgeons-face-every-day',
-    title: 'Featured in Founded - the trade-off surgeons face every day',
-    category: 'News',
-    image: '/images/news-founded-tradeoff.jpg',
-    imageAlt: 'Straight rigid metallic endoscope shaft next to an S-curved braided flexible catheter on alabaster stone',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/featured-in-founded---the-trade-off-surgeons-face-every-day',
-  },
-  {
-    slug: 'winner-out-of-30-startups-at-bioalps-bind-2026',
-    title: 'Winner out of 30 startups at BioAlps BIND 2026',
-    category: 'News',
-    image: '/images/news-bioalps-bind.jpg',
-    imageAlt: 'Minimalist Swiss lakeside stone architectural terrace overlooking Lake Geneva and the Alps',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/winner-out-of-30-startups-at-bioalps-bind-2026',
-  },
-  {
-    slug: 'featured-by-epfl-for-variable-stiffness-endoscope-innovation',
-    title: 'Featured by EPFL for variable stiffness endoscope innovation',
-    category: 'News',
-    image: '/images/epfl-robotics-lab.jpg',
-    imageAlt: 'Medical robotics precision optical alignment bench in a sunlit Lausanne research studio',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/featured-by-epfl-for-variable-stiffness-endoscope-innovation',
-  },
-  {
-    slug: 'canton-of-vaud-supports-dexterous-endoscopes-with-chf-250k',
-    title: 'Canton of Vaud supports Dexterous Endoscopes with CHF 250k',
-    category: 'Fundraising',
-    image: '/images/news-vaud-grant.jpg',
-    imageAlt: 'Swiss medtech cleanroom micrometer stage, borosilicate glass, and dark navy braided endoscopic fiber',
-    externalUrl:
-      'https://www.dexterousendoscopes.com/news/canton-of-vaud-supports-dexterous-endoscopes-with-chf-250k',
   },
 ];
 

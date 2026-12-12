@@ -24,9 +24,8 @@ export const CareersPage: React.FC = () => {
             <div className="editorial-media">
               <div className="editorial-photo-frame">
                 <img
-                  src="/images/news-bioalps-bind.jpg"
-                  alt="Swiss lakeside innovation terrace overlooking Lake Geneva and the Alps"
-                  loading="lazy"
+                  src="/assets/news/04-our-new-home-biopole-supported-by-the-biop.webp"
+                  alt="Dexterous Endoscopes office at Biopôle in Lausanne"
                 />
               </div>
             </div>

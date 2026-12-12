@@ -9,6 +9,8 @@ type NewsFilter = 'All' | 'News' | 'Fundraising';
 export const NewsPage: React.FC = () => {
   const [filter, setFilter] = useState<NewsFilter>('All');
 
+  const newsCount = NEWS_ITEMS.filter((n) => n.category === 'News').length;
+  const fundraisingCount = NEWS_ITEMS.filter((n) => n.category === 'Fundraising').length;
   const items =
     filter === 'All' ? NEWS_ITEMS : NEWS_ITEMS.filter((n) => n.category === filter);
 
@@ -27,16 +29,22 @@ export const NewsPage: React.FC = () => {
       <section className="band band-no-border" style={{ paddingTop: 0 }}>
         <div className="container">
           <div className="underline-tabs" role="tablist" aria-label="Filter news by category">
-            {(['All', 'News', 'Fundraising'] as NewsFilter[]).map((cat) => (
+            {(
+              [
+                { id: 'All', label: `All (${NEWS_ITEMS.length})` },
+                { id: 'News', label: `News (${newsCount})` },
+                { id: 'Fundraising', label: `Fundraising (${fundraisingCount})` },
+              ] as { id: NewsFilter; label: string }[]
+            ).map((cat) => (
               <button
-                key={cat}
+                key={cat.id}
                 type="button"
                 role="tab"
-                aria-selected={filter === cat}
-                className={`underline-tab ${filter === cat ? 'active' : ''}`}
-                onClick={() => setFilter(cat)}
+                aria-selected={filter === cat.id}
+                className={`underline-tab ${filter === cat.id ? 'active' : ''}`}
+                onClick={() => setFilter(cat.id)}
               >
-                {cat}
+                {cat.label}
               </button>
             ))}
           </div>
@@ -48,8 +56,12 @@ export const NewsPage: React.FC = () => {
                 to={`/news/${item.slug}`}
                 className="news-photo-card"
               >
-                <div className="news-photo-thumb">
-                  <img src={item.image} alt={item.imageAlt} loading="lazy" />
+                <div
+                  className={`news-photo-thumb ${
+                    item.imageFit === 'contain' ? 'is-contain' : ''
+                  }`}
+                >
+                  <img src={item.image} alt={item.imageAlt} />
                 </div>
                 <div className="news-photo-meta">
                   <span
@@ -59,6 +71,7 @@ export const NewsPage: React.FC = () => {
                   >
                     {item.category}
                   </span>
+                  {item.date && <span className="news-date">{item.date}</span>}
                 </div>
                 <h3 className="news-photo-title">{item.title}</h3>
                 {item.summary && (

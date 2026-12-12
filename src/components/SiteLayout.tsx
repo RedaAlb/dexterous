@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight, Menu, X } from 'lucide-react';
 import { BRAND_CONTACT, HOME_COPY, PARTNERS } from '../data/siteContent';
-import { DexterousBrandLogo } from './ClinicalVisuals';
+import { DexterousBrandLogo } from './BrandLogo';
 
 const NAV_ITEMS = [
   { to: '/clinical-need', label: 'Clinical Need' },
@@ -54,9 +54,10 @@ export const PartnerStrip: React.FC = () => {
               href={p.url}
               target="_blank"
               rel="noreferrer"
-              className="partner-wordmark"
+              className="partner-logo-link"
+              title={p.name}
             >
-              {p.name}
+              <img src={p.logo} alt={p.name} className="partner-logo-img" />
             </a>
           ))}
         </div>
@@ -208,6 +209,9 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
             <p className="footer-address">
               StartLab · Route de la Corniche 5A, 1066 Epalinges, Switzerland
             </p>
+            <a href={BRAND_CONTACT.emailHref} className="footer-email">
+              {BRAND_CONTACT.emailDisplay}
+            </a>
           </div>
 
           <nav className="footer-nav" aria-label="Footer navigation">
@@ -216,14 +220,8 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
             <Link to="/team">Team</Link>
             <Link to="/news">News</Link>
             <Link to="/careers">Careers</Link>
+            <Link to="/contact-us">Contact us</Link>
           </nav>
-
-          <div className="footer-actions">
-            <Link to="/contact-us" className="btn-footer-white">
-              Contact us
-              <ArrowRight size={14} />
-            </Link>
-          </div>
         </div>
 
         <div className="container footer-bottom">
@@ -234,9 +232,6 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
             <a href={BRAND_CONTACT.linkedin} target="_blank" rel="noreferrer">
               LinkedIn
             </a>
-            <Link to="/studio" className="footer-studio-subtle">
-              3D Studio
-            </Link>
           </div>
         </div>
       </footer>

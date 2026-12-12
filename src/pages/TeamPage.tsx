@@ -1,10 +1,41 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { CtaBanner, PageBreadcrumb, PartnerStrip } from '../components/SiteLayout';
-import { TEAM_COPY, TEAM_MEMBERS } from '../data/siteContent';
+import { TEAM_COPY, TEAM_MEMBERS, TeamMember } from '../data/siteContent';
 
 type TeamTab = 'all' | 'core' | 'advisory';
+
+const PersonCard: React.FC<{ member: TeamMember }> = ({ member }) => (
+  <article className="person-card">
+    <div className="person-head">
+      <img
+        src={member.photo}
+        alt={member.name}
+        className="person-portrait"
+      />
+      <div className="person-identity">
+        <h3>{member.name}</h3>
+        <div className="person-role">{member.role}</div>
+      </div>
+      {member.linkedin && (
+        <a
+          href={member.linkedin}
+          target="_blank"
+          rel="noreferrer"
+          className="person-linkedin"
+          aria-label={`${member.name} on LinkedIn`}
+          title={`${member.name} on LinkedIn`}
+        >
+          <span>in</span>
+          <ArrowUpRight size={12} />
+        </a>
+      )}
+    </div>
+    <p className="person-tagline">{member.tagline}</p>
+    <p className="person-bio">{member.bio}</p>
+  </article>
+);
 
 export const TeamPage: React.FC = () => {
   const [tab, setTab] = useState<TeamTab>('all');
@@ -37,9 +68,8 @@ export const TeamPage: React.FC = () => {
           <div className="editorial-media">
             <div className="editorial-photo-frame">
               <img
-                src="/images/epfl-robotics-lab.jpg"
-                alt="Precision medical robotics optical alignment bench"
-                loading="lazy"
+                src="/assets/photos/epfl-lab.webp"
+                alt="Variable stiffness endoscope research at EPFL Laboratory of Intelligent Systems"
               />
             </div>
           </div>
@@ -62,9 +92,9 @@ export const TeamPage: React.FC = () => {
           <div className="underline-tabs" role="tablist" aria-label="Filter team members">
             {(
               [
-                { id: 'all', label: 'All' },
-                { id: 'core', label: 'Core team' },
-                { id: 'advisory', label: 'Advisory board' },
+                { id: 'all', label: `All (${TEAM_MEMBERS.length})` },
+                { id: 'core', label: `Core team (${coreMembers.length})` },
+                { id: 'advisory', label: `Advisory board (${advisoryMembers.length})` },
               ] as { id: TeamTab; label: string }[]
             ).map((item) => (
               <button
@@ -85,17 +115,7 @@ export const TeamPage: React.FC = () => {
               <h2 className="team-section-title">Core team</h2>
               <div className="team-grid">
                 {coreMembers.map((m) => (
-                  <article key={m.id} className="person-card">
-                    <div className="person-head">
-                      <span className="person-monogram">{m.initials}</span>
-                      <div>
-                        <h3>{m.name}</h3>
-                        <div className="person-role">{m.role}</div>
-                      </div>
-                    </div>
-                    <p className="person-tagline">{m.tagline}</p>
-                    <p className="person-bio">{m.bio}</p>
-                  </article>
+                  <PersonCard key={m.id} member={m} />
                 ))}
               </div>
             </>
@@ -106,17 +126,7 @@ export const TeamPage: React.FC = () => {
               <h2 className="team-section-title">Advisory board</h2>
               <div className="team-grid">
                 {advisoryMembers.map((m) => (
-                  <article key={m.id} className="person-card">
-                    <div className="person-head">
-                      <span className="person-monogram">{m.initials}</span>
-                      <div>
-                        <h3>{m.name}</h3>
-                        <div className="person-role">{m.role}</div>
-                      </div>
-                    </div>
-                    <p className="person-tagline">{m.tagline}</p>
-                    <p className="person-bio">{m.bio}</p>
-                  </article>
+                  <PersonCard key={m.id} member={m} />
                 ))}
               </div>
             </>

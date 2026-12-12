@@ -12,7 +12,7 @@ import {
 } from '../data/siteContent';
 
 const INITIAL_HUD: HudSnapshot = {
-  time: 5.9,
+  time: TECH_WORKFLOW_STEPS[0].beatTime,
   beat: STORY_BEATS[1],
   badgeState: 'soft',
   badgeProgress: 0,
@@ -57,7 +57,7 @@ export const TechnologyPage: React.FC = () => {
     setActiveStepIdx(idx);
     setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: false }));
     requestAnimationFrame(() => {
-      engineRef.current?.seekTo(step.beatTime);
+      engineRef.current?.animateToTime(step.beatTime, 0.48);
     });
   };
 
@@ -67,7 +67,7 @@ export const TechnologyPage: React.FC = () => {
         return { ...prev, mode: 'sandbox' };
       }
       requestAnimationFrame(() => {
-        engineRef.current?.seekTo(TECH_WORKFLOW_STEPS[activeStepIdx].beatTime);
+        engineRef.current?.animateToTime(TECH_WORKFLOW_STEPS[activeStepIdx].beatTime, 0.42);
       });
       return { ...prev, mode: 'cinema', isPlaying: false };
     });
@@ -104,9 +104,8 @@ export const TechnologyPage: React.FC = () => {
             <div className="editorial-media">
               <div className="editorial-photo-frame">
                 <img
-                  src="/images/news-epfl-feature.jpg"
-                  alt="Contemporary Lausanne university research campus architecture"
-                  loading="lazy"
+                  src="/assets/photos/epfl-lab.webp"
+                  alt="Variable stiffness endoscope research at EPFL Laboratory of Intelligent Systems"
                 />
               </div>
             </div>
@@ -166,6 +165,7 @@ export const TechnologyPage: React.FC = () => {
                 engineRef={engineRef}
                 onHudUpdate={handleHudUpdate}
                 onInteractiveSync={handleInteractiveSync}
+                hideStepCounter
                 inlineControls={{
                   onToggleMode: toggleMode,
                   onToggleRigid: toggleRigid,
@@ -178,21 +178,18 @@ export const TechnologyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Applications — Clean 2×2 Architectural Grid */}
+      {/* 3. Applications — Clean 2×2 Architectural Hairline Grid */}
       <section className="band">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 48 }}>
+          <div className="page-header-inner" style={{ marginBottom: 44 }}>
             <span className="eyebrow">Scalable platform</span>
             <h2>{TECHNOLOGY_COPY.applicationsHeading}</h2>
             <p className="lead">{TECHNOLOGY_COPY.applicationsIntro}</p>
           </div>
 
-          <div className="apps-photo-grid">
+          <div className="applications-grid">
             {CLINICAL_APPLICATIONS.map((app) => (
-              <article key={app.number} className="app-photo-card">
-                <div className="editorial-photo-frame" style={{ marginBottom: 20 }}>
-                  <img src={app.image} alt={app.imageAlt} loading="lazy" />
-                </div>
+              <article key={app.number} className="app-cell">
                 <div className="app-cell-top">
                   <span className="cell-index" style={{ marginBottom: 0 }}>
                     {app.number}

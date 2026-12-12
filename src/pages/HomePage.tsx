@@ -61,7 +61,7 @@ export const HomePage: React.FC = () => {
 
   const handleSelectBeat = useCallback((timeSec: number) => {
     setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: true }));
-    engineRef.current?.seekTo(timeSec);
+    engineRef.current?.animateToTime(timeSec, 0.36);
   }, []);
 
   const latestNews = NEWS_ITEMS.slice(0, 3);
@@ -130,15 +130,14 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. WHO WE ARE — Museum-Grade Swiss Robotics Lab Studio Photo */}
+      {/* 4. WHO WE ARE — Authentic Company Team Photo */}
       <section className="band band-alabaster">
         <div className="container editorial-split">
           <div className="editorial-media">
             <div className="editorial-photo-frame">
               <img
-                src="/images/epfl-robotics-lab.jpg"
-                alt="Precision medical robotics optical alignment bench"
-                loading="lazy"
+                src="/assets/photos/dexterous-team.webp"
+                alt="Dexterous Endoscopes team at Biopôle in Lausanne"
               />
             </div>
           </div>
@@ -155,7 +154,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. NEWS — Minimal Monocle-Style Editorial Rows */}
+      {/* 5. NEWS — Latest Achievements */}
       <section className="band">
         <div className="container">
           <div className="section-head-flex">
@@ -176,8 +175,12 @@ export const HomePage: React.FC = () => {
                 to={`/news/${item.slug}`}
                 className="news-photo-card"
               >
-                <div className="news-photo-thumb">
-                  <img src={item.image} alt={item.imageAlt} loading="lazy" />
+                <div
+                  className={`news-photo-thumb ${
+                    item.imageFit === 'contain' ? 'is-contain' : ''
+                  }`}
+                >
+                  <img src={item.image} alt={item.imageAlt} />
                 </div>
                 <div className="news-photo-meta">
                   <span
@@ -187,6 +190,7 @@ export const HomePage: React.FC = () => {
                   >
                     {item.category}
                   </span>
+                  {item.date && <span className="news-date">{item.date}</span>}
                 </div>
                 <h3 className="news-photo-title">{item.title}</h3>
                 {item.summary && (

@@ -17,20 +17,17 @@ export const ClinicalNeedPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Challenge in Sinus Surgeries — Side-by-Side Photo Comparison */}
+      {/* 2. Challenge in Sinus Surgeries — Clean Hairline Comparison */}
       <section className="band band-alabaster">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 48 }}>
+          <div className="page-header-inner" style={{ marginBottom: 40 }}>
             <span className="eyebrow">{CLINICAL_NEED_COPY.sinusEyebrow}</span>
             <h2>{CLINICAL_NEED_COPY.sinusHeading}</h2>
           </div>
 
-          <div className="sinus-photo-grid">
+          <div className="comparison-columns">
             {CLINICAL_NEED_COPY.sinusCards.map((card, idx) => (
-              <article key={card.label} className="sinus-photo-card">
-                <div className="editorial-photo-frame" style={{ marginBottom: 24 }}>
-                  <img src={card.image} alt={card.imageAlt} loading="lazy" />
-                </div>
+              <article key={card.label} className="comparison-col">
                 <div className="comparison-tag">
                   <span className={`comparison-dot ${idx === 1 ? 'is-soft' : ''}`} />
                   {card.label}
@@ -48,9 +45,8 @@ export const ClinicalNeedPage: React.FC = () => {
           <div className="editorial-media">
             <div className="editorial-photo-frame">
               <img
-                src="/images/clinical-optics-macro.jpg"
-                alt="Precision brushed titanium endoscopic distal optical tip"
-                loading="lazy"
+                src="/assets/photos/larynx-clinical.webp"
+                alt="Clinical endoscopic visualization in laryngeal surgery"
               />
             </div>
           </div>

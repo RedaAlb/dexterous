@@ -51,23 +51,23 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
   });
 
   const statusLedMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#f05c4b'),
-    emissive: new THREE.Color('#f05c4b'),
-    emissiveIntensity: 1.15,
-    roughness: 0.22,
+    color: new THREE.Color('#e04e3e'),
+    emissive: new THREE.Color('#e04e3e'),
+    emissiveIntensity: 1.3,
+    roughness: 0.2,
     metalness: 0.1,
   });
 
   const knobAccentMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#f05c4b'),
-    emissive: new THREE.Color('#f05c4b'),
-    emissiveIntensity: 0.55,
+    color: new THREE.Color('#e04e3e'),
+    emissive: new THREE.Color('#e04e3e'),
+    emissiveIntensity: 0.6,
     roughness: 0.25,
     metalness: 0.1,
   });
 
   const triggerAccentMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#3b7aff'),
+    color: new THREE.Color('#1e54c8'),
     emissive: new THREE.Color('#3b7aff'),
     emissiveIntensity: 0.0,
     roughness: 0.22,
@@ -86,11 +86,9 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
     new THREE.Vector2(0.118, 1.60),
     new THREE.Vector2(0.0, 1.62),
   ];
-  const bodyGeo = new THREE.LatheGeometry(bodyProfile, 52);
+  const bodyGeo = new THREE.LatheGeometry(bodyProfile, 48);
   bodyGeo.scale(1.06, 1.0, 0.90);
   const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-  bodyMesh.castShadow = true;
-  bodyMesh.receiveShadow = true;
   group.add(bodyMesh);
 
   // Smooth tapered base collar seamlessly joining shaft (SHAFT_RADIUS = 0.064)
@@ -101,15 +99,14 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
     new THREE.Vector2(0.124, 0.14),
     new THREE.Vector2(0.120, 0.16),
   ];
-  const collarGeo = new THREE.LatheGeometry(collarProfile, 44);
+  const collarGeo = new THREE.LatheGeometry(collarProfile, 40);
   collarGeo.scale(1.04, 1.0, 0.94);
   const collarMesh = new THREE.Mesh(collarGeo, slateMat);
-  collarMesh.castShadow = true;
   group.add(collarMesh);
 
   // --- 2. Clean 360-Degree Status Ring (Soft Coral <-> Rigid Cobalt) ---
   const ledTorus = new THREE.Mesh(
-    new THREE.TorusGeometry(0.186, 0.0135, 16, 64),
+    new THREE.TorusGeometry(0.186, 0.0135, 16, 56),
     statusLedMat
   );
   ledTorus.rotation.x = Math.PI / 2;
@@ -122,7 +119,7 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
 
   // Recessed dark bezel ring flush on front of handle
   const knobBezel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.162, 0.168, 0.056, 48),
+    new THREE.CylinderGeometry(0.162, 0.168, 0.056, 44),
     slateMat
   );
   knobBezel.rotation.x = Math.PI / 2;
@@ -135,16 +132,15 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
   group.add(dialGroup);
 
   const dialWheel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.142, 0.148, 0.056, 48),
+    new THREE.CylinderGeometry(0.142, 0.148, 0.056, 44),
     silverMat
   );
   dialWheel.rotation.x = Math.PI / 2;
-  dialWheel.castShadow = true;
   dialGroup.add(dialWheel);
 
   // Chamfered outer rim ring on knob
   const dialRim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.142, 0.008, 12, 48),
+    new THREE.TorusGeometry(0.142, 0.008, 12, 44),
     bodyMat
   );
   dialRim.position.z = 0.026;
@@ -164,11 +160,10 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
     bevelThickness: 0.008,
     bevelSize: 0.006,
     bevelSegments: 4,
-    curveSegments: 20,
+    curveSegments: 18,
   });
   const pointerBar = new THREE.Mesh(barGeo, slateMat);
   pointerBar.position.z = 0.020;
-  pointerBar.castShadow = true;
   dialGroup.add(pointerBar);
 
   // Bright directional pointer dot at top end of bar
@@ -274,7 +269,6 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
   leverGeo.translate(0, 0, -0.032);
 
   const leverMesh = new THREE.Mesh(leverGeo, silverMat);
-  leverMesh.castShadow = true;
   triggerGroup.add(leverMesh);
 
   // Clean dark tactile pad + cobalt glow bar along outer finger edge of trigger
@@ -310,7 +304,7 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
   group.add(triggerCueGroup);
 
   const triggerCueMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#2850a7'),
+    color: new THREE.Color('#1e54c8'),
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -337,8 +331,8 @@ export function createEndoscopeHandle(): EndoscopeHandleAPI {
   const triggerAnchorLocal = new THREE.Vector3(0.56, 0.78, 0.04);
 
   // Reusable colors
-  const softCol = new THREE.Color('#f05c4b');
-  const rigidCol = new THREE.Color('#2f75ff');
+  const softCol = new THREE.Color('#e04e3e');
+  const rigidCol = new THREE.Color('#1e54c8');
   const pulseCol = new THREE.Color('#cce6ff');
   const tmpCol = new THREE.Color();
 
