@@ -8,8 +8,7 @@ export interface PartnerItem {
 }
 
 export interface StakeholderBenefit {
-  id: string;
-  num: string;
+  id: 'hospitals' | 'doctors' | 'patients' | 'insurers';
   audience: string;
   description: string;
 }
@@ -30,14 +29,19 @@ export interface TechStep {
   title: string;
   description: string;
   state: 'soft' | 'rigid';
-  beatTime: number;
 }
 
 export interface ApplicationItem {
+  id: 'ent' | 'guidewires' | 'ureter' | 'ablation';
   number: string;
   status: 'Current' | 'Future';
   title: string;
   description: string;
+  deviceImage: string;
+  deviceAlt: string;
+  pinLeft: string;
+  pinTop: string;
+  desktopSlot: 'left-top' | 'left-bottom' | 'right-top' | 'right-bottom';
 }
 
 export const BRAND_CONTACT = {
@@ -102,15 +106,12 @@ export const HOME_COPY = {
   heroTitle: 'Empowering Doctors with Next-Gen Endoscopes',
   heroBody:
     'We are developing endoscopes with variable stiffness, providing high control and advanced tissue dissection capabilities, enabling new types of minimally invasive procedures.',
-  benefitsEyebrow: 'Benefits',
   benefitsHeading: 'Added value for all stakeholders',
   benefitsIntro:
     'Our first product, a scope for ear, nose, and throat (ENT) surgeries called the Variable Stiffness ENTscope, unlocks new minimally invasive sinus procedures in difficult-to-reach areas and improves speed and control in complex larynx surgeries.',
-  whoEyebrow: 'Who we are',
   whoHeading: 'The people behind Dexterous Endoscopes',
   whoBody:
     'Dexterous Endoscopes is an EPFL spin-off project born from over eight years of cutting-edge research in stiffness modulation of medical devices. Our first product targets indications in the sinuses and larynx, where current tools face limitations in access and control.',
-  newsEyebrow: 'News',
   newsHeading: 'Our latest achievements',
   ctaHeading: 'Transforming Medical Procedures Today',
   ctaBody:
@@ -120,28 +121,24 @@ export const HOME_COPY = {
 export const STAKEHOLDER_BENEFITS: StakeholderBenefit[] = [
   {
     id: 'hospitals',
-    num: '01',
     audience: 'Hospitals',
     description:
       'Our variable stiffness ENTscope is designed to help surgeons work faster in difficult-to-reach areas, with the potential to reduce operating room time, which costs around CHF 100 per minute.',
   },
   {
     id: 'doctors',
-    num: '02',
     audience: 'Doctors',
     description:
       'Our variable stiffness ENTscope enables new types of minimally invasive procedures in difficult-to-reach areas of the sinuses, thanks to improved applied force and dexterity compared to conventional rigid and flexible tools. In larynx surgeries, it enhances tip stability, allowing high-precision tissue dissection during complex procedures in hard-to-reach areas.',
   },
   {
     id: 'patients',
-    num: '03',
     audience: 'Patients',
     description:
       'Our variable stiffness ENTscope is designed to keep more procedures minimally invasive, an approach generally associated with faster, less painful recovery and a quicker return to normal activities.',
   },
   {
     id: 'insurers',
-    num: '04',
     audience: 'Insurance companies',
     description:
       'Our variable stiffness endoscope is designed to fit into existing endoscopic procedures and keep more surgeries minimally invasive, helping payers avoid the higher costs of open surgery and longer hospital stays.',
@@ -152,8 +149,8 @@ export const CLINICAL_NEED_COPY = {
   heading: 'Clinical need',
   intro:
     'Every year, over 6 million patients in the US undergo minimally invasive sinus and larynx procedures. Many of these procedures are in difficult-to-reach areas in the nose or throat, like the frontal sinus walls or the base of the tongue. Surgeons will generally need to use endoscopes, a thin tube, to access and treat these areas. However, many existing tools fall short.',
-  sinusEyebrow: 'Challenge in sinus surgeries',
-  sinusHeading: 'Limitations of traditional endoscopes',
+  sinusTitle: 'Challenge in sinus surgeries',
+  sinusSubtitle: 'Limitations of traditional endoscopes',
   sinusCards: [
     {
       label: 'Rigid endoscopes',
@@ -164,8 +161,8 @@ export const CLINICAL_NEED_COPY = {
       text: 'Offer better reach but lack the applied force and precision needed for accurate dissection, especially in tougher tissues such as bone or tumors. In addition, they often require two surgeons to operate simultaneously, increasing both complexity and cost.',
     },
   ],
-  larynxEyebrow: 'Challenge in larynx surgeries',
-  larynxHeading: 'Limitations of existing endoscopes',
+  larynxTitle: 'Challenge in larynx surgeries',
+  larynxSubtitle: 'Limitations of existing endoscopes',
   larynxPoints: [
     {
       lead: 'Soft endoscopes suffer from reduced tip stability during surgeries at the base of the tongue.',
@@ -202,7 +199,6 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'In the soft state, the variable stiffness ENTscope can safely access difficult-to-reach areas thanks to a tendon-driven bendable tip.',
     state: 'soft',
-    beatTime: 4.95,
   },
   {
     step: 2,
@@ -210,7 +206,6 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'In its rigid state, the ENTscope holds its shape to provide precise control and reduce buckling, enabling stronger force application.',
     state: 'rigid',
-    beatTime: 7.75,
   },
   {
     step: 3,
@@ -218,7 +213,6 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'The ENTscope’s working channel enables the use of forceps or lasers to grasp and treat tissue. A bendable tendon-driven tip, integrated camera and light, and ergonomic handle provide precise control.',
     state: 'rigid',
-    beatTime: 10.15,
   },
   {
     step: 4,
@@ -226,45 +220,67 @@ export const TECH_WORKFLOW_STEPS: TechStep[] = [
     description:
       'Using the lever, the ENTscope transitions between rigid and soft states in under a second, giving surgeons flexible control at every stage of the procedure.',
     state: 'soft',
-    beatTime: 11.98,
   },
   {
     step: 5,
     title: 'The surgeon retracts the variable-stiffness ENTscope',
     description: 'The device is designed to keep the entire procedure minimally invasive.',
     state: 'soft',
-    beatTime: 0.95,
   },
 ];
 
 export const CLINICAL_APPLICATIONS: ApplicationItem[] = [
   {
-    number: '01',
+    id: 'ent',
+    number: '1',
     status: 'Current',
     title: 'Sinus & larynx surgeries',
     description:
       'Rigid endoscopes have limited reach and soft endoscopes are limited by a low applied force due to buckling.',
+    deviceImage: '/assets/tech/device-ent.svg',
+    deviceAlt: 'Variable stiffness ENT endoscope illustration',
+    pinLeft: '8.7%',
+    pinTop: '14.7%',
+    desktopSlot: 'left-top',
   },
   {
-    number: '02',
+    id: 'guidewires',
+    number: '2',
     status: 'Future',
     title: 'Guidewires',
     description:
       'Buckling limits pushability, and excessive flexibility often prevents advancing a stent along the guidewire.',
+    deviceImage: '/assets/tech/device-guidewire.svg',
+    deviceAlt: 'Variable stiffness guidewire illustration',
+    pinLeft: '91.6%',
+    pinTop: '51.0%',
+    desktopSlot: 'right-bottom',
   },
   {
-    number: '03',
+    id: 'ureter',
+    number: '3',
     status: 'Future',
     title: 'Ureter & kidney surgeries',
     description:
       'Doctors lose time when switching between rigid and flexible ureteroscopes during stone removal in the ureter and kidney.',
+    deviceImage: '/assets/tech/device-ureter.svg',
+    deviceAlt: 'Variable stiffness ureteroscope illustration',
+    pinLeft: '8.7%',
+    pinTop: '40.8%',
+    desktopSlot: 'left-bottom',
   },
   {
-    number: '04',
+    id: 'ablation',
+    number: '4',
     status: 'Future',
     title: 'Catheter ablations',
     description:
       'Low applied force leads to poor-quality ablation and increases the risk of cardiac arrhythmia recurrence.',
+    deviceImage: '/assets/tech/device-ablation.svg',
+    deviceAlt: 'Variable stiffness ablation catheter illustration',
+    pinLeft: '91.6%',
+    pinTop: '24.4%',
+    desktopSlot: 'right-top',
   },
 ];
 

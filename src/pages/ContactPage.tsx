@@ -82,21 +82,21 @@ export const ContactPage: React.FC = () => {
           {/* Left: Verbatim Swiss & US Offices + Contact Email */}
           <div className="address-stack">
             <div className="address-block">
-              <span className="eyebrow">Switzerland</span>
+              <h3 className="address-heading">Switzerland</h3>
               {BRAND_CONTACT.swissOffice.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
 
             <div className="address-block">
-              <span className="eyebrow">United States</span>
+              <h3 className="address-heading">United States</h3>
               {BRAND_CONTACT.usOffice.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
 
             <div className="address-block">
-              <span className="eyebrow">Email</span>
+              <h3 className="address-heading">Email</h3>
               <p style={{ marginBottom: 14 }}>
                 <a href={BRAND_CONTACT.emailHref} className="text-link">
                   {BRAND_CONTACT.emailDisplay}

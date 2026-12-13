@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, Linkedin } from 'lucide-react';
 import { CtaBanner, PageBreadcrumb, PartnerStrip } from '../components/SiteLayout';
 import { TEAM_COPY, TEAM_MEMBERS, TeamMember } from '../data/siteContent';
 
@@ -27,8 +27,7 @@ const PersonCard: React.FC<{ member: TeamMember }> = ({ member }) => (
           aria-label={`${member.name} on LinkedIn`}
           title={`${member.name} on LinkedIn`}
         >
-          <span>in</span>
-          <ArrowUpRight size={12} />
+          <Linkedin size={16} strokeWidth={1.75} />
         </a>
       )}
     </div>
@@ -75,7 +74,6 @@ export const TeamPage: React.FC = () => {
           </div>
 
           <div className="editorial-copy">
-            <span className="eyebrow">{TEAM_COPY.rootedEyebrow}</span>
             <h2>{TEAM_COPY.rootedHeading}</h2>
             {TEAM_COPY.rootedParagraphs.map((para, i) => (
               <p key={i}>{para}</p>
@@ -87,14 +85,12 @@ export const TeamPage: React.FC = () => {
       {/* 3. Team Directory */}
       <section className="band">
         <div className="container">
-          <span className="eyebrow">Team members</span>
-
           <div className="underline-tabs" role="tablist" aria-label="Filter team members">
             {(
               [
-                { id: 'all', label: `All (${TEAM_MEMBERS.length})` },
-                { id: 'core', label: `Core team (${coreMembers.length})` },
-                { id: 'advisory', label: `Advisory board (${advisoryMembers.length})` },
+                { id: 'all', label: 'All' },
+                { id: 'core', label: 'Core team' },
+                { id: 'advisory', label: 'Advisory board' },
               ] as { id: TeamTab; label: string }[]
             ).map((item) => (
               <button

@@ -12,7 +12,6 @@ export const CareersPage: React.FC = () => {
           <PageBreadcrumb items={[{ label: 'Careers' }]} />
           <div className="editorial-split">
             <div className="editorial-copy">
-              <span className="eyebrow">Join us!</span>
               <h1>{CAREERS_COPY.heading}</h1>
               <p>{CAREERS_COPY.body}</p>
               <Link to="/contact-us" className="btn-primary">
@@ -35,7 +34,6 @@ export const CareersPage: React.FC = () => {
 
       <section className="band band-alabaster">
         <div className="container">
-          <span className="eyebrow">Careers</span>
           <h2>{CAREERS_COPY.sectionHeading}</h2>
           <div className="empty-positions">
             <p>{CAREERS_COPY.emptyNote}</p>

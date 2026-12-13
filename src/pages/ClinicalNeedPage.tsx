@@ -10,28 +10,27 @@ export const ClinicalNeedPage: React.FC = () => {
         <div className="container">
           <PageBreadcrumb items={[{ label: 'Clinical need' }]} />
           <div className="page-header-inner">
-            <span className="eyebrow">Clinical need</span>
             <h1>{CLINICAL_NEED_COPY.heading}</h1>
             <p className="lead">{CLINICAL_NEED_COPY.intro}</p>
           </div>
         </div>
       </section>
 
-      {/* 2. Challenge in Sinus Surgeries — Clean Hairline Comparison */}
+      {/* 2. Challenge in Sinus Surgeries — Clean Comparison Cards */}
       <section className="band band-alabaster">
         <div className="container">
           <div className="page-header-inner" style={{ marginBottom: 40 }}>
-            <span className="eyebrow">{CLINICAL_NEED_COPY.sinusEyebrow}</span>
-            <h2>{CLINICAL_NEED_COPY.sinusHeading}</h2>
+            <h2>{CLINICAL_NEED_COPY.sinusTitle}</h2>
+            <p className="lead">{CLINICAL_NEED_COPY.sinusSubtitle}</p>
           </div>
 
-          <div className="comparison-columns">
+          <div className="comparison-cards">
             {CLINICAL_NEED_COPY.sinusCards.map((card, idx) => (
-              <article key={card.label} className="comparison-col">
-                <div className="comparison-tag">
-                  <span className={`comparison-dot ${idx === 1 ? 'is-soft' : ''}`} />
-                  {card.label}
-                </div>
+              <article
+                key={card.label}
+                className={`comparison-card ${idx === 1 ? 'is-soft' : 'is-rigid'}`}
+              >
+                <h3>{card.label}</h3>
                 <p>{card.text}</p>
               </article>
             ))}
@@ -52,8 +51,10 @@ export const ClinicalNeedPage: React.FC = () => {
           </div>
 
           <div className="editorial-copy">
-            <span className="eyebrow">{CLINICAL_NEED_COPY.larynxEyebrow}</span>
-            <h2>{CLINICAL_NEED_COPY.larynxHeading}</h2>
+            <h2>{CLINICAL_NEED_COPY.larynxTitle}</h2>
+            <p className="lead" style={{ marginBottom: 28 }}>
+              {CLINICAL_NEED_COPY.larynxSubtitle}
+            </p>
 
             <div className="larynx-list">
               {CLINICAL_NEED_COPY.larynxPoints.map((pt) => (

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
+import { PageBreadcrumb } from '../components/SiteLayout';
 import { NEWS_ITEMS } from '../data/siteContent';
 
 export const NewsDetailPage: React.FC = () => {
@@ -18,7 +18,7 @@ export const NewsDetailPage: React.FC = () => {
     ).values()
   );
 
-  // Filter out standalone raw "Source: https://..." lines since they render as structured References below
+  // Filter out standalone raw "Source: https://..." lines since they render as structured Sources below
   const bodyBlocks = article.paragraphs
     .map((blk) => ({
       ...blk,
@@ -78,7 +78,7 @@ export const NewsDetailPage: React.FC = () => {
 
           {externalLinks.length > 0 && (
             <div className="article-sources">
-              <span className="eyebrow">References</span>
+              <h3 className="sources-heading">Sources</h3>
               <div className="article-sources-list">
                 {externalLinks.map((lnk) => (
                   <a
@@ -114,7 +114,7 @@ export const NewsDetailPage: React.FC = () => {
           <div className="section-head-flex">
             <h2>More news</h2>
             <Link to="/news" className="text-link">
-              All {NEWS_ITEMS.length} updates
+              All news
             </Link>
           </div>
           <div className="news-photo-grid">
@@ -154,8 +154,6 @@ export const NewsDetailPage: React.FC = () => {
           </div>
         </div>
       </section>
-
-      <CtaBanner />
     </>
   );
 };

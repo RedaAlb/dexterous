@@ -47,8 +47,6 @@ interface HeroCanvasCardProps {
   };
   /** Shows progress hairline (used on Studio page) */
   showProgressBar?: boolean;
-  /** Hides the 01/04 step pill when an external workflow stepper owns numbering */
-  hideStepCounter?: boolean;
 }
 
 export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
@@ -62,7 +60,6 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
   onInteractiveSync,
   inlineControls,
   showProgressBar = false,
-  hideStepCounter = false,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stageSizeRef = useRef({ w: 500, h: 500 });
@@ -221,8 +218,8 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
             ))}
           </div>
 
-          {/* Quiet Swiss Studio HUD */}
-          <div className="hud-layer">
+          {/* Self-Contained Studio HUD inside the 3D Window (Desktop + Mobile) */}
+          <div className={`hud-layer ${isSandbox ? 'is-sandbox' : ''}`}>
             <div className="hud-top-row">
               {isSandbox ? (
                 <div className={`hud-sandbox-hint ${hud.rigidBounceHint ? 'is-alert' : ''}`}>
@@ -235,14 +232,8 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
                         : 'Drag shaft or knob · Click trigger'}
                   </span>
                 </div>
-              ) : hideStepCounter ? (
-                <div />
               ) : (
-                <div className="hud-step-counter">
-                  <span>0{hud.beat.index + 1}</span>
-                  <span className="hud-step-sep">/</span>
-                  <span>04</span>
-                </div>
+                <div />
               )}
 
               <div ref={captionRef} className="hud-caption" style={{ color: '#141F35' }}>
@@ -261,7 +252,7 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
             <div className="hud-bottom-row">
               <div className="hud-bottom-left">
                 {inlineControls ? (
-                  <div className="hud-inline-controls hud-desktop-controls">
+                  <div className="hud-inline-controls">
                     {isSandbox ? (
                       <>
                         <button
@@ -276,7 +267,7 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
                           ) : (
                             <Lock size={12.5} />
                           )}
-                          {interactiveState.sandboxRigid ? 'Release' : 'Freeze'}
+                          <span>{interactiveState.sandboxRigid ? 'Release' : 'Freeze'}</span>
                         </button>
 
                         <label
@@ -311,7 +302,7 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
                           }
                         >
                           <Scissors size={12.5} />
-                          Treat
+                          <span>Treat</span>
                         </button>
 
                         <button
@@ -332,7 +323,7 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
                           onClick={inlineControls.onToggleMode}
                         >
                           <Hand size={12.5} />
-                          Try 3D
+                          <span>Try 3D</span>
                         </button>
 
                         {inlineControls.onSelectBeat && (
@@ -345,10 +336,13 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
                                   type="button"
                                   role="tab"
                                   aria-selected={active}
+                                  aria-label={b.shortLabel}
+                                  title={b.shortLabel}
                                   className={`hud-step-chip ${active ? 'active' : ''}`}
                                   onClick={() => selectBeat(b)}
                                 >
-                                  {b.shortLabel}
+                                  <span className="hud-step-label">{b.shortLabel}</span>
+                                  <span className="hud-step-dot" aria-hidden="true" />
                                 </button>
                               );
                             })}
@@ -397,92 +391,6 @@ export const HeroCanvasCard: React.FC<HeroCanvasCardProps> = ({
           )}
         </div>
       </div>
-
-      {/* Mobile-Only Spacious Touch Controls below card (never hides steps on small screens!) */}
-      {inlineControls && (
-        <div className="canvas-mobile-controls">
-          {isSandbox ? (
-            <div className="mobile-sandbox-grid">
-              <button
-                type="button"
-                className={`mobile-ctrl-btn is-full ${
-                  interactiveState.sandboxRigid ? 'is-rigid' : 'is-soft'
-                }`}
-                onClick={inlineControls.onToggleRigid}
-              >
-                {interactiveState.sandboxRigid ? <Unlock size={14} /> : <Lock size={14} />}
-                <span>{interactiveState.sandboxRigid ? 'Release' : 'Freeze'}</span>
-              </button>
-
-              <label
-                className={`mobile-ctrl-slider is-full ${
-                  interactiveState.sandboxRigid ? 'is-locked' : ''
-                }`}
-              >
-                <span>Tip</span>
-                <input
-                  type="range"
-                  min={-1}
-                  max={1}
-                  step={0.02}
-                  disabled={interactiveState.sandboxRigid}
-                  value={interactiveState.sandboxTipSteer}
-                  onChange={(e) => inlineControls.onTipSteerChange(parseFloat(e.target.value))}
-                />
-              </label>
-
-              <button
-                type="button"
-                className={`mobile-ctrl-btn ${isTreating ? 'is-treat' : ''}`}
-                onClick={() => inlineControls.onToggleTool(isTreating ? 'none' : 'grasper')}
-              >
-                <Scissors size={14} />
-                <span>Treat</span>
-              </button>
-
-              <button
-                type="button"
-                className="mobile-ctrl-btn"
-                onClick={inlineControls.onToggleMode}
-                aria-label="Exit interactive 3D mode"
-              >
-                <X size={14} />
-                <span>Done</span>
-              </button>
-            </div>
-          ) : (
-            <div className="mobile-cinema-bar">
-              {inlineControls.onSelectBeat && (
-                <div className="mobile-step-rail" role="tablist" aria-label="Animation steps">
-                  {STORY_BEATS.map((b) => {
-                    const active = hud.beat.id === b.id;
-                    return (
-                      <button
-                        key={b.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        className={`mobile-step-chip ${active ? 'active' : ''}`}
-                        onClick={() => selectBeat(b)}
-                      >
-                        {b.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <button
-                type="button"
-                className="mobile-ctrl-btn is-full"
-                onClick={inlineControls.onToggleMode}
-              >
-                <Hand size={14} />
-                <span>Try 3D</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };

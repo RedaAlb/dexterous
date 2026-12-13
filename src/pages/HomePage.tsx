@@ -1,11 +1,30 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  HeartPulse,
+  ShieldCheck,
+  Stethoscope,
+} from 'lucide-react';
 import { DexterousEngine } from '../scene/DexterousEngine';
 import { ActiveTool, HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
 import { HeroCanvasCard } from '../components/HeroCanvasCard';
 import { CtaBanner, PartnerStrip } from '../components/SiteLayout';
-import { HOME_COPY, NEWS_ITEMS, STAKEHOLDER_BENEFITS } from '../data/siteContent';
+import {
+  HOME_COPY,
+  NEWS_ITEMS,
+  STAKEHOLDER_BENEFITS,
+  StakeholderBenefit,
+} from '../data/siteContent';
+
+const BENEFIT_ICONS: Record<StakeholderBenefit['id'], React.ReactNode> = {
+  hospitals: <Building2 size={20} strokeWidth={1.6} />,
+  doctors: <Stethoscope size={20} strokeWidth={1.6} />,
+  patients: <HeartPulse size={20} strokeWidth={1.6} />,
+  insurers: <ShieldCheck size={20} strokeWidth={1.6} />,
+};
 
 const INITIAL_HUD: HudSnapshot = {
   time: 0,
@@ -68,7 +87,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <>
-      {/* 1. HERO — Calm Typography + Seamless Real-Time 3D ENTscope */}
+      {/* 1. HERO — Calm Typography + Self-Contained Real-Time 3D ENTscope */}
       <section className="hero-band">
         <div className="container hero-grid">
           <div className="hero-copy">
@@ -109,19 +128,20 @@ export const HomePage: React.FC = () => {
       {/* 2. QUIET MONOCHROME PARTNER STRIP */}
       <PartnerStrip />
 
-      {/* 3. BENEFITS — Sticky Left + Clean 2×2 Hairline Architectural Grid */}
+      {/* 3. BENEFITS — Sticky Intro + Clean Open Stakeholder Cards */}
       <section className="band">
         <div className="container split-sticky">
           <div className="sticky-col">
-            <span className="eyebrow">{HOME_COPY.benefitsEyebrow}</span>
             <h2>{HOME_COPY.benefitsHeading}</h2>
             <p className="lead">{HOME_COPY.benefitsIntro}</p>
           </div>
 
-          <div className="hairline-grid-2">
+          <div className="benefits-grid">
             {STAKEHOLDER_BENEFITS.map((item) => (
-              <article key={item.id} className="hairline-cell">
-                <span className="cell-index">{item.num}</span>
+              <article key={item.id} className="benefit-card">
+                <span className="benefit-icon" aria-hidden="true">
+                  {BENEFIT_ICONS[item.id]}
+                </span>
                 <h3>{item.audience}</h3>
                 <p>{item.description}</p>
               </article>
@@ -143,7 +163,6 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="editorial-copy">
-            <span className="eyebrow">{HOME_COPY.whoEyebrow}</span>
             <h2>{HOME_COPY.whoHeading}</h2>
             <p>{HOME_COPY.whoBody}</p>
             <Link to="/team" className="text-link">
@@ -158,10 +177,7 @@ export const HomePage: React.FC = () => {
       <section className="band">
         <div className="container">
           <div className="section-head-flex">
-            <div>
-              <span className="eyebrow">{HOME_COPY.newsEyebrow}</span>
-              <h2>{HOME_COPY.newsHeading}</h2>
-            </div>
+            <h2>{HOME_COPY.newsHeading}</h2>
             <Link to="/news" className="text-link">
               All news
               <ArrowRight size={15} />

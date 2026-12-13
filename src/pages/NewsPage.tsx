@@ -9,8 +9,6 @@ type NewsFilter = 'All' | 'News' | 'Fundraising';
 export const NewsPage: React.FC = () => {
   const [filter, setFilter] = useState<NewsFilter>('All');
 
-  const newsCount = NEWS_ITEMS.filter((n) => n.category === 'News').length;
-  const fundraisingCount = NEWS_ITEMS.filter((n) => n.category === 'Fundraising').length;
   const items =
     filter === 'All' ? NEWS_ITEMS : NEWS_ITEMS.filter((n) => n.category === filter);
 
@@ -20,7 +18,6 @@ export const NewsPage: React.FC = () => {
         <div className="container">
           <PageBreadcrumb items={[{ label: 'News' }]} />
           <div className="page-header-inner">
-            <span className="eyebrow">News</span>
             <h1>Stay informed about our latest advancements and news</h1>
           </div>
         </div>
@@ -29,22 +26,16 @@ export const NewsPage: React.FC = () => {
       <section className="band band-no-border" style={{ paddingTop: 0 }}>
         <div className="container">
           <div className="underline-tabs" role="tablist" aria-label="Filter news by category">
-            {(
-              [
-                { id: 'All', label: `All (${NEWS_ITEMS.length})` },
-                { id: 'News', label: `News (${newsCount})` },
-                { id: 'Fundraising', label: `Fundraising (${fundraisingCount})` },
-              ] as { id: NewsFilter; label: string }[]
-            ).map((cat) => (
+            {(['All', 'News', 'Fundraising'] as NewsFilter[]).map((cat) => (
               <button
-                key={cat.id}
+                key={cat}
                 type="button"
                 role="tab"
-                aria-selected={filter === cat.id}
-                className={`underline-tab ${filter === cat.id ? 'active' : ''}`}
-                onClick={() => setFilter(cat.id)}
+                aria-selected={filter === cat}
+                className={`underline-tab ${filter === cat ? 'active' : ''}`}
+                onClick={() => setFilter(cat)}
               >
-                {cat.label}
+                {cat}
               </button>
             ))}
           </div>

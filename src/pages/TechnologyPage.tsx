@@ -1,89 +1,34 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { DexterousEngine } from '../scene/DexterousEngine';
-import { ActiveTool, HudSnapshot, InteractiveState, STORY_BEATS } from '../scene/types';
-import { HeroCanvasCard } from '../components/HeroCanvasCard';
 import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
+import { SinusProcedureVisual } from '../components/SinusProcedureVisual';
 import {
+  ApplicationItem,
   CLINICAL_APPLICATIONS,
   TECH_WORKFLOW_STEPS,
   TECHNOLOGY_COPY,
 } from '../data/siteContent';
 
-const INITIAL_HUD: HudSnapshot = {
-  time: TECH_WORKFLOW_STEPS[0].beatTime,
-  beat: STORY_BEATS[1],
-  badgeState: 'soft',
-  badgeProgress: 0,
-  captionOpacity: 1,
-  toolLabel: null,
-  mode: 'cinema',
-  callouts: [],
-  rigidBounceHint: false,
-};
+const AUTO_STEP_MS = 3500;
 
 export const TechnologyPage: React.FC = () => {
-  const engineRef = useRef<DexterousEngine | null>(null);
   const [activeStepIdx, setActiveStepIdx] = useState(0);
-  const [interactiveState, setInteractiveState] = useState<InteractiveState>({
-    mode: 'cinema',
-    isPlaying: false,
-    sandboxRigid: false,
-    sandboxTool: 'none',
-    sandboxTipSteer: 0,
-    cameraPreset: 'auto',
-  });
-  const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
-
-  const handleHudUpdate = useCallback((nextHud: HudSnapshot) => {
-    setHud(nextHud);
-  }, []);
-
-  const handleInteractiveSync = useCallback((partial: Partial<InteractiveState>) => {
-    setInteractiveState((prev) => ({ ...prev, ...partial }));
-  }, []);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [activeAppId, setActiveAppId] = useState<ApplicationItem['id']>('ent');
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      engineRef.current?.seekTo(TECH_WORKFLOW_STEPS[0].beatTime);
-    });
-    return () => cancelAnimationFrame(id);
-  }, []);
+    if (!isAutoPlaying) return;
+    const timer = window.setInterval(() => {
+      setActiveStepIdx((prev) => (prev + 1) % TECH_WORKFLOW_STEPS.length);
+    }, AUTO_STEP_MS);
+    return () => window.clearInterval(timer);
+  }, [isAutoPlaying]);
 
-  const selectStep = (idx: number) => {
-    const step = TECH_WORKFLOW_STEPS[idx];
-    if (!step) return;
+  const handleSelectStep = (idx: number) => {
     setActiveStepIdx(idx);
-    setInteractiveState((prev) => ({ ...prev, mode: 'cinema', isPlaying: false }));
-    requestAnimationFrame(() => {
-      engineRef.current?.animateToTime(step.beatTime, 0.48);
-    });
+    setIsAutoPlaying(false);
   };
-
-  const toggleMode = useCallback(() => {
-    setInteractiveState((prev) => {
-      if (prev.mode === 'cinema') {
-        return { ...prev, mode: 'sandbox' };
-      }
-      requestAnimationFrame(() => {
-        engineRef.current?.animateToTime(TECH_WORKFLOW_STEPS[activeStepIdx].beatTime, 0.42);
-      });
-      return { ...prev, mode: 'cinema', isPlaying: false };
-    });
-  }, [activeStepIdx]);
-
-  const toggleRigid = useCallback(() => {
-    setInteractiveState((prev) => ({ ...prev, sandboxRigid: !prev.sandboxRigid }));
-  }, []);
-
-  const handleTipSteerChange = useCallback((val: number) => {
-    setInteractiveState((prev) => ({ ...prev, sandboxTipSteer: val }));
-  }, []);
-
-  const handleToggleTool = useCallback((tool: ActiveTool) => {
-    setInteractiveState((prev) => ({ ...prev, sandboxTool: tool }));
-  }, []);
 
   return (
     <>
@@ -113,41 +58,44 @@ export const TechnologyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Signature Deep-Navy 5-Step Interactive 3D Walkthrough */}
-      <section className="tech-dark-band">
+      {/* 2. Animated Coronal Sinus 5-Step ENTscope Procedure (Light Clinical Surface) */}
+      <section className="band band-alabaster">
         <div className="container">
-          <span className="eyebrow">Variable Stiffness ENTscope</span>
-          <h2>{TECHNOLOGY_COPY.stepsHeading}</h2>
+          <div className="tech-section-head">
+            <h2>{TECHNOLOGY_COPY.stepsHeading}</h2>
+          </div>
 
-          {/* Mobile-native horizontal step selector so 3D view stays immediately above */}
-          <div className="mobile-step-pills" role="tablist" aria-label="Procedure steps">
+          {/* Mobile step selector right above animated anatomy */}
+          <div className="sinus-mobile-tabs" role="tablist" aria-label="Procedure steps">
             {TECH_WORKFLOW_STEPS.map((s, idx) => (
               <button
                 key={s.step}
                 type="button"
                 role="tab"
                 aria-selected={activeStepIdx === idx}
-                className={`mobile-step-pill ${activeStepIdx === idx ? 'active' : ''}`}
-                onClick={() => selectStep(idx)}
+                className={`sinus-mobile-tab ${activeStepIdx === idx ? 'active' : ''}`}
+                onClick={() => handleSelectStep(idx)}
               >
-                0{s.step}
+                {s.step}
               </button>
             ))}
           </div>
 
-          <div className="tech-sequence-grid">
-            <div className="tech-steps-stack">
+          <div className="procedure-grid">
+            <div className="procedure-steps">
               {TECH_WORKFLOW_STEPS.map((s, idx) => {
-                const isActive = interactiveState.mode === 'cinema' && activeStepIdx === idx;
+                const isActive = activeStepIdx === idx;
                 return (
                   <button
                     key={s.step}
                     type="button"
-                    className={`tech-step-btn ${isActive ? 'active' : ''}`}
-                    onClick={() => selectStep(idx)}
+                    className={`procedure-step ${isActive ? 'active' : ''}`}
+                    onClick={() => handleSelectStep(idx)}
                   >
-                    <span className="tech-step-num">0{s.step}</span>
-                    <div>
+                    <span className={`procedure-step-num ${s.state === 'rigid' ? 'is-rigid' : ''}`}>
+                      {s.step}
+                    </span>
+                    <div className="procedure-step-body">
                       <h3>{s.title}</h3>
                       <p>{s.description}</p>
                     </div>
@@ -156,52 +104,80 @@ export const TechnologyPage: React.FC = () => {
               })}
             </div>
 
-            <div className="tech-sticky-visual">
-              <HeroCanvasCard
-                aspect="1:1"
-                interactiveState={interactiveState}
-                hud={hud}
-                exportProgress={null}
-                engineRef={engineRef}
-                onHudUpdate={handleHudUpdate}
-                onInteractiveSync={handleInteractiveSync}
-                hideStepCounter
-                inlineControls={{
-                  onToggleMode: toggleMode,
-                  onToggleRigid: toggleRigid,
-                  onTipSteerChange: handleTipSteerChange,
-                  onToggleTool: handleToggleTool,
-                }}
+            <div className="procedure-sticky-stage">
+              <SinusProcedureVisual
+                stepIndex={activeStepIdx}
+                isAutoPlaying={isAutoPlaying}
+                onToggleAutoPlay={() => setIsAutoPlaying((p) => !p)}
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Applications — Clean 2×2 Architectural Hairline Grid */}
+      {/* 3. Applications — Full-Body Anatomical Diagram + Authentic Device Illustrations */}
       <section className="band">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 44 }}>
-            <span className="eyebrow">Scalable platform</span>
+          <div className="page-header-inner" style={{ marginBottom: 48 }}>
             <h2>{TECHNOLOGY_COPY.applicationsHeading}</h2>
             <p className="lead">{TECHNOLOGY_COPY.applicationsIntro}</p>
           </div>
 
-          <div className="applications-grid">
-            {CLINICAL_APPLICATIONS.map((app) => (
-              <article key={app.number} className="app-cell">
-                <div className="app-cell-top">
-                  <span className="cell-index" style={{ marginBottom: 0 }}>
-                    {app.number}
-                  </span>
-                  <span className={`app-status ${app.status.toLowerCase()}`}>
-                    {app.status}
-                  </span>
-                </div>
-                <h3>{app.title}</h3>
-                <p>{app.description}</p>
-              </article>
-            ))}
+          <div className="anatomy-apps-grid">
+            {/* Center Full-Body Anatomy Map with Interactive Pin Hotspots */}
+            <div className="anatomy-center-stage">
+              <div className="anatomy-figure-wrap">
+                <img
+                  src="/assets/tech/body-anatomy.webp"
+                  alt="Full-body anatomical diagram mapping variable stiffness device applications"
+                  className="anatomy-figure-img"
+                />
+                {CLINICAL_APPLICATIONS.map((app) => {
+                  const isActive = activeAppId === app.id;
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      className={`anatomy-pin-hotspot ${isActive ? 'active' : ''}`}
+                      style={{ left: app.pinLeft, top: app.pinTop }}
+                      onMouseEnter={() => setActiveAppId(app.id)}
+                      onFocus={() => setActiveAppId(app.id)}
+                      onClick={() => setActiveAppId(app.id)}
+                      aria-label={`Application ${app.number}: ${app.title}`}
+                    >
+                      <span className="anatomy-pin-ring" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Four Clinical Application Cards synced to the Anatomy Diagram */}
+            {CLINICAL_APPLICATIONS.map((app) => {
+              const isActive = activeAppId === app.id;
+              return (
+                <article
+                  key={app.id}
+                  tabIndex={0}
+                  className={`anatomy-app-card slot-${app.desktopSlot} ${isActive ? 'active' : ''}`}
+                  onMouseEnter={() => setActiveAppId(app.id)}
+                  onFocus={() => setActiveAppId(app.id)}
+                  onClick={() => setActiveAppId(app.id)}
+                >
+                  <div className="anatomy-card-top">
+                    <span className="anatomy-card-num">{app.number}</span>
+                    <span className={`anatomy-card-status ${app.status.toLowerCase()}`}>
+                      {app.status}
+                    </span>
+                  </div>
+                  <h3>{app.title}</h3>
+                  <p>{app.description}</p>
+                  <div className="anatomy-device-art">
+                    <img src={app.deviceImage} alt={app.deviceAlt} />
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>

@@ -82,25 +82,25 @@ export const CtaBanner: React.FC<{
   secondaryHref = BRAND_CONTACT.linkedin,
 }) => (
   <section className="cta-band">
-    <div className="container">
-      <div className="cta-panel">
+    <div className="container cta-row">
+      <div className="cta-copy">
         <h2>{heading}</h2>
         <p>{body}</p>
-        <div className="cta-actions">
-          <Link to={primaryTo} className="btn-primary">
-            {primaryLabel}
-            <ArrowRight size={15} />
-          </Link>
-          <a
-            href={secondaryHref}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-secondary"
-          >
-            {secondaryLabel}
-            <ArrowUpRight size={15} />
-          </a>
-        </div>
+      </div>
+      <div className="cta-actions">
+        <Link to={primaryTo} className="btn-primary">
+          {primaryLabel}
+          <ArrowRight size={15} />
+        </Link>
+        <a
+          href={secondaryHref}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-secondary"
+        >
+          {secondaryLabel}
+          <ArrowUpRight size={15} />
+        </a>
       </div>
     </div>
   </section>
