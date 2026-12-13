@@ -523,20 +523,26 @@ h3 {
   flex-direction: column;
 }
 
+.benefit-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
 .benefit-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-start;
   color: var(--ink-primary);
-  margin-bottom: 14px;
   opacity: 0.88;
+  flex-shrink: 0;
 }
 
 .benefit-card h3 {
   font-size: 1.18rem;
   font-weight: 600;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .benefit-card p {
@@ -1135,6 +1141,25 @@ h3 {
 .slot-right-bottom {
   grid-column: 3;
   grid-row: 2;
+}
+
+.anatomy-mobile-controls {
+  display: none;
+}
+
+.anatomy-pin-hotspot:focus,
+.anatomy-app-card:focus,
+.anatomy-mobile-tab:focus,
+.anatomy-mobile-arrow:focus {
+  outline: none;
+}
+
+.anatomy-pin-hotspot:focus-visible,
+.anatomy-app-card:focus-visible,
+.anatomy-mobile-tab:focus-visible,
+.anatomy-mobile-arrow:focus-visible {
+  outline: 2px solid #0d8d84;
+  outline-offset: 2px;
 }
 
 .anatomy-app-card {
@@ -2446,6 +2471,93 @@ h3 {
 
   .article-hero-photo.is-contain {
     padding: 24px 20px;
+  }
+
+  .cta-row {
+    align-items: center;
+    text-align: center;
+  }
+
+  .cta-actions {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Interactive Mobile Applications Switcher: skeleton + 1-4 controls + active card visible together */
+  .anatomy-apps-grid {
+    gap: 12px;
+  }
+
+  .anatomy-center-stage {
+    margin-bottom: 0;
+  }
+
+  .anatomy-figure-wrap {
+    max-width: 194px;
+  }
+
+  .anatomy-pin-ring {
+    width: 22px;
+    height: 22px;
+    box-shadow: 0 0 0 4px rgba(15, 163, 153, 0.16);
+  }
+
+  .anatomy-mobile-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .anatomy-mobile-tab,
+  .anatomy-mobile-arrow {
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--line-medium);
+    background: #ffffff;
+    color: var(--ink-secondary);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .anatomy-mobile-tab {
+    flex: 1;
+  }
+
+  .anatomy-mobile-arrow {
+    width: 40px;
+    flex-shrink: 0;
+    color: var(--ink-primary);
+  }
+
+  .anatomy-mobile-tab.active {
+    background: #0d8d84;
+    border-color: #0d8d84;
+    color: #ffffff;
+  }
+
+  .anatomy-app-card {
+    padding: 20px;
+  }
+
+  .anatomy-app-card:not(.active) {
+    display: none;
+  }
+
+  .anatomy-app-card p {
+    margin-bottom: 14px;
+  }
+
+  .anatomy-device-art {
+    height: 74px;
+  }
+
+  .anatomy-device-art img {
+    max-height: 66px;
   }
 }
 

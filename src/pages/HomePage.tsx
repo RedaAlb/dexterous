@@ -139,10 +139,12 @@ export const HomePage: React.FC = () => {
           <div className="benefits-grid">
             {STAKEHOLDER_BENEFITS.map((item) => (
               <article key={item.id} className="benefit-card">
-                <span className="benefit-icon" aria-hidden="true">
-                  {BENEFIT_ICONS[item.id]}
-                </span>
-                <h3>{item.audience}</h3>
+                <div className="benefit-heading">
+                  <span className="benefit-icon" aria-hidden="true">
+                    {BENEFIT_ICONS[item.id]}
+                  </span>
+                  <h3>{item.audience}</h3>
+                </div>
                 <p>{item.description}</p>
               </article>
             ))}

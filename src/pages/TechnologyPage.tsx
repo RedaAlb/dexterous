@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
 import { SinusProcedureVisual } from '../components/SinusProcedureVisual';
 import {
@@ -16,6 +16,7 @@ export const TechnologyPage: React.FC = () => {
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [activeAppId, setActiveAppId] = useState<ApplicationItem['id']>('ent');
+  const swipeStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isAutoPlaying) return;
@@ -28,6 +29,27 @@ export const TechnologyPage: React.FC = () => {
   const handleSelectStep = (idx: number) => {
     setActiveStepIdx(idx);
     setIsAutoPlaying(false);
+  };
+
+  const activeAppIdx = CLINICAL_APPLICATIONS.findIndex((a) => a.id === activeAppId);
+  const stepApplication = (delta: number) => {
+    const nextIdx =
+      (activeAppIdx + delta + CLINICAL_APPLICATIONS.length) % CLINICAL_APPLICATIONS.length;
+    setActiveAppId(CLINICAL_APPLICATIONS[nextIdx].id);
+  };
+
+  const handleCardTouchStart = (e: React.TouchEvent) => {
+    swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleCardTouchEnd = (e: React.TouchEvent) => {
+    if (swipeStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? swipeStartXRef.current;
+    const dx = endX - swipeStartXRef.current;
+    swipeStartXRef.current = null;
+    if (Math.abs(dx) >= 40) {
+      stepApplication(dx < 0 ? 1 : -1);
+    }
   };
 
   return (
@@ -118,7 +140,7 @@ export const TechnologyPage: React.FC = () => {
       {/* 3. Applications — Full-Body Anatomical Diagram + Authentic Device Illustrations */}
       <section className="band">
         <div className="container">
-          <div className="page-header-inner" style={{ marginBottom: 48 }}>
+          <div className="page-header-inner" style={{ marginBottom: 40 }}>
             <h2>{TECHNOLOGY_COPY.applicationsHeading}</h2>
             <p className="lead">{TECHNOLOGY_COPY.applicationsIntro}</p>
           </div>
@@ -152,6 +174,41 @@ export const TechnologyPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Mobile-only synced 1–4 + prev/next switcher directly under skeleton */}
+            <div className="anatomy-mobile-controls" role="tablist" aria-label="Select application">
+              <button
+                type="button"
+                className="anatomy-mobile-arrow"
+                onClick={() => stepApplication(-1)}
+                aria-label="Previous application"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              {CLINICAL_APPLICATIONS.map((app) => {
+                const isActive = activeAppId === app.id;
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`anatomy-mobile-tab ${isActive ? 'active' : ''}`}
+                    onClick={() => setActiveAppId(app.id)}
+                  >
+                    {app.number}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="anatomy-mobile-arrow"
+                onClick={() => stepApplication(1)}
+                aria-label="Next application"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+
             {/* Four Clinical Application Cards synced to the Anatomy Diagram */}
             {CLINICAL_APPLICATIONS.map((app) => {
               const isActive = activeAppId === app.id;
@@ -163,6 +220,8 @@ export const TechnologyPage: React.FC = () => {
                   onMouseEnter={() => setActiveAppId(app.id)}
                   onFocus={() => setActiveAppId(app.id)}
                   onClick={() => setActiveAppId(app.id)}
+                  onTouchStart={handleCardTouchStart}
+                  onTouchEnd={handleCardTouchEnd}
                 >
                   <div className="anatomy-card-top">
                     <span className="anatomy-card-num">{app.number}</span>
