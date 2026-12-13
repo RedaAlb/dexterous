@@ -1143,23 +1143,37 @@ h3 {
   grid-row: 2;
 }
 
-.anatomy-mobile-controls {
+.anatomy-pin-label,
+.anatomy-mobile-popover,
+.anatomy-mobile-hint {
   display: none;
 }
 
 .anatomy-pin-hotspot:focus,
 .anatomy-app-card:focus,
-.anatomy-mobile-tab:focus,
-.anatomy-mobile-arrow:focus {
+.anatomy-popover-close:focus {
   outline: none;
 }
 
-.anatomy-pin-hotspot:focus-visible,
 .anatomy-app-card:focus-visible,
-.anatomy-mobile-tab:focus-visible,
-.anatomy-mobile-arrow:focus-visible {
+.anatomy-popover-close:focus-visible {
   outline: 2px solid #0d8d84;
   outline-offset: 2px;
+}
+
+.anatomy-pin-hotspot:focus-visible .anatomy-pin-ring {
+  opacity: 1;
+  transform: scale(1);
+  box-shadow: 0 0 0 3px rgba(15, 163, 153, 0.2), 0 0 0 5px #0d8d84;
+}
+
+@keyframes anatomyAutoProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .anatomy-app-card {
@@ -2483,17 +2497,23 @@ h3 {
     justify-content: center;
   }
 
-  /* Interactive Mobile Applications Switcher: skeleton + 1-4 controls + active card visible together */
+  /* Annotated Mobile Applications Stage: outward labels + floating detail card + open compact list */
   .anatomy-apps-grid {
-    gap: 12px;
+    gap: 0;
   }
 
   .anatomy-center-stage {
-    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 -8px 24px;
+    width: calc(100% + 16px);
+    container-type: inline-size;
   }
 
   .anatomy-figure-wrap {
-    max-width: 194px;
+    width: clamp(150px, 45cqi, 184px);
+    max-width: none;
   }
 
   .anatomy-pin-ring {
@@ -2502,62 +2522,240 @@ h3 {
     box-shadow: 0 0 0 4px rgba(15, 163, 153, 0.16);
   }
 
-  .anatomy-mobile-controls {
+  .anatomy-pin-label {
     display: flex;
-    align-items: center;
-    gap: 6px;
+    flex-direction: column;
+    gap: 2px;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(116px, calc(31cqi - 22px));
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    color: var(--ink-secondary);
+    transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
   }
 
-  .anatomy-mobile-tab,
-  .anatomy-mobile-arrow {
-    min-height: 40px;
-    border-radius: 10px;
-    border: 1px solid var(--line-medium);
-    background: #ffffff;
-    color: var(--ink-secondary);
-    font-size: 13.5px;
+  .anatomy-pin-hotspot.is-left .anatomy-pin-label {
+    right: 38px;
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .anatomy-pin-hotspot.is-right .anatomy-pin-label {
+    left: 38px;
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .anatomy-pin-label-title {
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.24;
+  }
+
+  .anatomy-pin-label-tag {
+    font-size: 10px;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    color: #0a6b65;
+    opacity: 0.9;
+  }
+
+  .anatomy-pin-hotspot.active .anatomy-pin-label {
+    background: rgba(15, 163, 153, 0.09);
+    border-color: rgba(15, 163, 153, 0.28);
+    color: #0a6b65;
+  }
+
+  .anatomy-pin-hotspot.active .anatomy-pin-label-title {
+    font-weight: 600;
+  }
+
+  .anatomy-mobile-popover {
+    display: block;
+    position: relative;
+    z-index: 4;
+    width: calc(100% - 16px);
+    margin-top: -84px;
+    padding: 16px 16px 14px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(15, 163, 153, 0.34);
+    box-shadow: 0 14px 32px -18px rgba(20, 31, 53, 0.22);
+    overflow: hidden;
+  }
+
+  .anatomy-popover-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #0d8d84;
+    transform-origin: left center;
+    animation: anatomyAutoProgress 4.5s linear forwards;
+  }
+
+  .anatomy-popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .anatomy-popover-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .anatomy-popover-meta .anatomy-card-num {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    background: #0d8d84;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .anatomy-popover-meta h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.24;
+    margin: 0;
+  }
+
+  .anatomy-popover-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .anatomy-popover-close {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid var(--line-hairline);
+    background: var(--bg-alabaster);
+    color: var(--ink-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
-  .anatomy-mobile-tab {
-    flex: 1;
+  .anatomy-mobile-popover p {
+    font-size: 13.8px;
+    line-height: 1.56;
+    color: var(--ink-secondary);
+    margin-bottom: 10px;
   }
 
-  .anatomy-mobile-arrow {
-    width: 40px;
-    flex-shrink: 0;
-    color: var(--ink-primary);
+  .anatomy-popover-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 58px;
   }
 
-  .anatomy-mobile-tab.active {
-    background: #0d8d84;
-    border-color: #0d8d84;
-    color: #ffffff;
+  .anatomy-popover-art img {
+    max-height: 54px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
   }
 
+  .anatomy-mobile-hint {
+    display: block;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+
+  /* All 4 applications openly visible below as a clean Swiss editorial list */
   .anatomy-app-card {
-    padding: 20px;
+    display: grid;
+    grid-template-columns: 24px 1fr 72px;
+    column-gap: 10px;
+    row-gap: 6px;
+    align-items: center;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--line-hairline);
+    border-radius: 0;
+    padding: 16px 8px;
+    box-shadow: none;
+    transition: background-color 0.18s ease, box-shadow 0.18s ease;
   }
 
-  .anatomy-app-card:not(.active) {
-    display: none;
+  .anatomy-app-card:last-child {
+    border-bottom: 1px solid var(--line-hairline);
+  }
+
+  .anatomy-app-card:hover,
+  .anatomy-app-card.active {
+    background: rgba(15, 163, 153, 0.045);
+    border-color: var(--line-hairline);
+    box-shadow: inset 2px 0 0 #0d8d84;
+  }
+
+  .anatomy-card-top {
+    display: contents;
+  }
+
+  .anatomy-app-card .anatomy-card-num {
+    grid-column: 1;
+    grid-row: 1;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .anatomy-app-card h3 {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 0.98rem;
+    line-height: 1.28;
+    margin: 0;
+  }
+
+  .anatomy-app-card .anatomy-card-status {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    font-size: 12px;
   }
 
   .anatomy-app-card p {
-    margin-bottom: 14px;
+    grid-column: 1 / 3;
+    grid-row: 2;
+    font-size: 13.5px;
+    line-height: 1.54;
+    margin: 0;
   }
 
-  .anatomy-device-art {
-    height: 74px;
+  .anatomy-app-card .anatomy-device-art {
+    grid-column: 3;
+    grid-row: 2;
+    margin-top: 0;
+    padding-top: 0;
+    height: 44px;
   }
 
-  .anatomy-device-art img {
-    max-height: 66px;
+  .anatomy-app-card .anatomy-device-art img {
+    max-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anatomy-popover-progress {
+    display: none;
   }
 }
 
