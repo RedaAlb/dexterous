@@ -1081,6 +1081,13 @@ h3 {
   justify-content: center;
 }
 
+.anatomy-figure-area {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .anatomy-figure-wrap {
   position: relative;
   width: 100%;
@@ -1117,10 +1124,16 @@ h3 {
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.anatomy-pin-hotspot:hover .anatomy-pin-ring,
 .anatomy-pin-hotspot.active .anatomy-pin-ring {
   opacity: 1;
   transform: scale(1);
+}
+
+@media (hover: hover) {
+  .anatomy-pin-hotspot:hover .anatomy-pin-ring {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .slot-left-top {
@@ -1144,19 +1157,16 @@ h3 {
 }
 
 .anatomy-pin-label,
-.anatomy-mobile-popover,
-.anatomy-mobile-hint {
+.anatomy-mobile-readout {
   display: none;
 }
 
 .anatomy-pin-hotspot:focus,
-.anatomy-app-card:focus,
-.anatomy-popover-close:focus {
+.anatomy-app-card:focus {
   outline: none;
 }
 
-.anatomy-app-card:focus-visible,
-.anatomy-popover-close:focus-visible {
+.anatomy-app-card:focus-visible {
   outline: 2px solid #0d8d84;
   outline-offset: 2px;
 }
@@ -1164,7 +1174,8 @@ h3 {
 .anatomy-pin-hotspot:focus-visible .anatomy-pin-ring {
   opacity: 1;
   transform: scale(1);
-  box-shadow: 0 0 0 3px rgba(15, 163, 153, 0.2), 0 0 0 5px #0d8d84;
+  border-color: #0a6b65;
+  box-shadow: 0 0 0 4px rgba(15, 163, 153, 0.24);
 }
 
 @keyframes anatomyAutoProgress {
@@ -2497,22 +2508,35 @@ h3 {
     justify-content: center;
   }
 
-  /* Annotated Mobile Applications Stage: outward labels + floating detail card + open compact list */
+  /* Unified Mobile 2D Skeleton + Rotating Readout Stage, with Larger Static Cards Below */
   .anatomy-apps-grid {
-    gap: 0;
+    gap: 14px;
   }
 
   .anatomy-center-stage {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin: 0 0 24px;
+    background: #ffffff;
+    border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 32px -24px rgba(20, 31, 53, 0.14);
+    overflow: hidden;
+  }
+
+  .anatomy-figure-area {
+    width: 100%;
+    padding: 18px 0 14px;
+    display: flex;
     align-items: center;
-    margin: 0 -8px 24px;
-    width: calc(100% + 16px);
+    justify-content: center;
     container-type: inline-size;
   }
 
   .anatomy-figure-wrap {
-    width: clamp(150px, 45cqi, 184px);
+    width: clamp(164px, 49cqi, 198px);
     max-width: none;
   }
 
@@ -2529,7 +2553,7 @@ h3 {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: min(116px, calc(31cqi - 22px));
+    width: min(114px, calc(29.5cqi - 22px));
     padding: 4px 6px;
     border-radius: 8px;
     border: 1px solid transparent;
@@ -2538,13 +2562,13 @@ h3 {
   }
 
   .anatomy-pin-hotspot.is-left .anatomy-pin-label {
-    right: 38px;
+    right: 37px;
     text-align: right;
     align-items: flex-end;
   }
 
   .anatomy-pin-hotspot.is-right .anatomy-pin-label {
-    left: 38px;
+    left: 37px;
     text-align: left;
     align-items: flex-start;
   }
@@ -2572,25 +2596,18 @@ h3 {
     font-weight: 600;
   }
 
-  .anatomy-mobile-popover {
+  /* Rotating readout docked naturally inside the bottom of the 2D skeleton frame */
+  .anatomy-mobile-readout {
     display: block;
     position: relative;
-    z-index: 4;
-    width: calc(100% - 16px);
-    margin-top: -84px;
-    padding: 16px 16px 14px;
-    border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(15, 163, 153, 0.34);
-    box-shadow: 0 14px 32px -18px rgba(20, 31, 53, 0.22);
-    overflow: hidden;
+    background: #f8f9fb;
+    border-top: 1px solid var(--line-hairline);
+    padding: 16px 16px 18px;
   }
 
-  .anatomy-popover-progress {
+  .anatomy-readout-progress {
     position: absolute;
-    top: 0;
+    top: -1px;
     left: 0;
     right: 0;
     height: 2px;
@@ -2599,22 +2616,22 @@ h3 {
     animation: anatomyAutoProgress 4.5s linear forwards;
   }
 
-  .anatomy-popover-head {
+  .anatomy-readout-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
   }
 
-  .anatomy-popover-meta {
+  .anatomy-readout-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     min-width: 0;
   }
 
-  .anatomy-popover-meta .anatomy-card-num {
+  .anatomy-readout-meta .anatomy-card-num {
     width: 24px;
     height: 24px;
     font-size: 12px;
@@ -2623,86 +2640,67 @@ h3 {
     flex-shrink: 0;
   }
 
-  .anatomy-popover-meta h3 {
-    font-size: 1rem;
+  .anatomy-readout-meta h3 {
+    font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.24;
     margin: 0;
   }
 
-  .anatomy-popover-right {
+  .anatomy-readout-body {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
+    gap: 14px;
   }
 
-  .anatomy-popover-close {
-    width: 26px;
-    height: 26px;
-    border-radius: 999px;
-    border: 1px solid var(--line-hairline);
-    background: var(--bg-alabaster);
-    color: var(--ink-muted);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .anatomy-mobile-popover p {
-    font-size: 13.8px;
-    line-height: 1.56;
-    color: var(--ink-secondary);
-    margin-bottom: 10px;
-  }
-
-  .anatomy-popover-art {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .anatomy-readout-art {
+    width: 108px;
     height: 58px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .anatomy-popover-art img {
-    max-height: 54px;
-    width: auto;
-    max-width: 100%;
+  .anatomy-readout-art img {
+    width: 100%;
+    max-height: 56px;
     object-fit: contain;
   }
 
-  .anatomy-mobile-hint {
-    display: block;
-    margin-top: 8px;
-    font-size: 12.5px;
-    color: var(--ink-muted);
-    text-align: center;
+  .anatomy-readout-body p {
+    flex: 1;
+    font-size: 13.8px;
+    line-height: 1.54;
+    color: var(--ink-secondary);
+    margin: 0;
   }
 
-  /* All 4 applications openly visible below as a clean Swiss editorial list */
+  /* Static spacious application cards below — matching left-icon layout, larger & calmer */
   .anatomy-app-card {
     display: grid;
-    grid-template-columns: 24px 1fr 72px;
+    grid-template-columns: 26px 88px 1fr auto;
     column-gap: 10px;
-    row-gap: 6px;
+    row-gap: 12px;
     align-items: center;
-    background: transparent;
-    border: none;
-    border-top: 1px solid var(--line-hairline);
-    border-radius: 0;
-    padding: 16px 8px;
+    background: var(--bg-alabaster);
+    border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-md);
+    padding: 20px;
     box-shadow: none;
-    transition: background-color 0.18s ease, box-shadow 0.18s ease;
-  }
-
-  .anatomy-app-card:last-child {
-    border-bottom: 1px solid var(--line-hairline);
+    cursor: default;
   }
 
   .anatomy-app-card:hover,
   .anatomy-app-card.active {
-    background: rgba(15, 163, 153, 0.045);
+    background: var(--bg-alabaster);
     border-color: var(--line-hairline);
-    box-shadow: inset 2px 0 0 #0d8d84;
+    box-shadow: none;
+  }
+
+  .anatomy-app-card.active .anatomy-card-num {
+    background: rgba(15, 163, 153, 0.12);
+    color: #0a6b65;
   }
 
   .anatomy-card-top {
@@ -2712,49 +2710,53 @@ h3 {
   .anatomy-app-card .anatomy-card-num {
     grid-column: 1;
     grid-row: 1;
-    width: 24px;
-    height: 24px;
-    font-size: 12px;
+    width: 26px;
+    height: 26px;
+    font-size: 12.5px;
   }
 
   .anatomy-app-card h3 {
-    grid-column: 2;
+    grid-column: 2 / 4;
     grid-row: 1;
-    font-size: 0.98rem;
-    line-height: 1.28;
+    font-size: 1.06rem;
+    line-height: 1.26;
     margin: 0;
   }
 
   .anatomy-app-card .anatomy-card-status {
-    grid-column: 3;
+    grid-column: 4;
     grid-row: 1;
     justify-self: end;
-    font-size: 12px;
-  }
-
-  .anatomy-app-card p {
-    grid-column: 1 / 3;
-    grid-row: 2;
-    font-size: 13.5px;
-    line-height: 1.54;
-    margin: 0;
+    font-size: 12.5px;
   }
 
   .anatomy-app-card .anatomy-device-art {
-    grid-column: 3;
+    grid-column: 1 / 3;
     grid-row: 2;
     margin-top: 0;
     padding-top: 0;
-    height: 44px;
+    height: 70px;
   }
 
   .anatomy-app-card .anatomy-device-art img {
-    max-height: 40px;
+    width: 100%;
+    max-height: 66px;
+    object-fit: contain;
+  }
+
+  .anatomy-app-card p {
+    grid-column: 3 / 5;
+    grid-row: 2;
+    padding-left: 6px;
+    font-size: 14.3px;
+    line-height: 1.58;
+    color: var(--ink-secondary);
+    margin: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anatomy-popover-progress {
+  .anatomy-readout-progress {
     display: none;
   }
 }

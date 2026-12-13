@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { CtaBanner, PageBreadcrumb } from '../components/SiteLayout';
 import { SinusProcedureVisual } from '../components/SinusProcedureVisual';
 import {
@@ -18,7 +18,6 @@ export const TechnologyPage: React.FC = () => {
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [activeAppId, setActiveAppId] = useState<ApplicationItem['id']>('ent');
   const [isAppAutoPlaying, setIsAppAutoPlaying] = useState(true);
-  const [isMobilePopoverOpen, setIsMobilePopoverOpen] = useState(true);
   const [isAppsInView, setIsAppsInView] = useState(false);
   const appsSectionRef = useRef<HTMLElement | null>(null);
   const swipeStartXRef = useRef<number | null>(null);
@@ -46,7 +45,7 @@ export const TechnologyPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!isAppAutoPlaying || !isAppsInView || !isMobilePopoverOpen) return;
+    if (!isAppAutoPlaying || !isAppsInView) return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (prefersReduced.matches) return;
     const mobileMq = window.matchMedia('(max-width: 720px)');
@@ -61,7 +60,7 @@ export const TechnologyPage: React.FC = () => {
     }, AUTO_APP_MS);
 
     return () => window.clearInterval(timer);
-  }, [isAppAutoPlaying, isAppsInView, isMobilePopoverOpen]);
+  }, [isAppAutoPlaying, isAppsInView]);
 
   const handleSelectStep = (idx: number) => {
     setActiveStepIdx(idx);
@@ -73,12 +72,6 @@ export const TechnologyPage: React.FC = () => {
 
   const handleSelectApplication = (id: ApplicationItem['id']) => {
     setActiveAppId(id);
-    setIsAppAutoPlaying(false);
-    setIsMobilePopoverOpen(true);
-  };
-
-  const handleCloseMobilePopover = () => {
-    setIsMobilePopoverOpen(false);
     setIsAppAutoPlaying(false);
   };
 
@@ -196,88 +189,78 @@ export const TechnologyPage: React.FC = () => {
           </div>
 
           <div className="anatomy-apps-grid">
-            {/* Center Full-Body Anatomy Map with Interactive Pin Hotspots & Mobile Outward Labels */}
+            {/* Center Full-Body Anatomy Map + Unified Mobile Rotating Readout */}
             <div className="anatomy-center-stage">
-              <div className="anatomy-figure-wrap">
-                <img
-                  src="/assets/tech/body-anatomy.webp"
-                  alt="Full-body anatomical diagram mapping variable stiffness device applications"
-                  className="anatomy-figure-img"
-                />
-                {CLINICAL_APPLICATIONS.map((app) => {
-                  const isActive = activeAppId === app.id;
-                  const isLeftPin = app.desktopSlot.startsWith('left');
-                  return (
-                    <button
-                      key={app.id}
-                      type="button"
-                      className={`anatomy-pin-hotspot ${isLeftPin ? 'is-left' : 'is-right'} ${isActive ? 'active' : ''}`}
-                      style={{ left: app.pinLeft, top: app.pinTop }}
-                      onMouseEnter={() => setActiveAppId(app.id)}
-                      onFocus={() => setActiveAppId(app.id)}
-                      onClick={() => handleSelectApplication(app.id)}
-                      aria-label={`Application ${app.number}: ${app.title}`}
-                      aria-pressed={isActive}
-                    >
-                      <span className="anatomy-pin-ring" aria-hidden="true" />
-                      <span className="anatomy-pin-label" aria-hidden="true">
-                        <span className="anatomy-pin-label-title">{app.title}</span>
-                        {app.status === 'Current' && (
-                          <span className="anatomy-pin-label-tag">Current</span>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="anatomy-figure-area">
+                <div className="anatomy-figure-wrap">
+                  <img
+                    src="/assets/tech/body-anatomy.webp"
+                    alt="Full-body anatomical diagram mapping variable stiffness device applications"
+                    className="anatomy-figure-img"
+                  />
+                  {CLINICAL_APPLICATIONS.map((app) => {
+                    const isActive = activeAppId === app.id;
+                    const isLeftPin = app.desktopSlot.startsWith('left');
+                    return (
+                      <button
+                        key={app.id}
+                        type="button"
+                        className={`anatomy-pin-hotspot ${isLeftPin ? 'is-left' : 'is-right'} ${isActive ? 'active' : ''}`}
+                        style={{ left: app.pinLeft, top: app.pinTop }}
+                        onMouseEnter={() => setActiveAppId(app.id)}
+                        onFocus={() => setActiveAppId(app.id)}
+                        onClick={() => handleSelectApplication(app.id)}
+                        aria-label={`Application ${app.number}: ${app.title}`}
+                        aria-pressed={isActive}
+                      >
+                        <span className="anatomy-pin-ring" aria-hidden="true" />
+                        <span className="anatomy-pin-label" aria-hidden="true">
+                          <span className="anatomy-pin-label-title">{app.title}</span>
+                          {app.status === 'Current' && (
+                            <span className="anatomy-pin-label-tag">Current</span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Mobile-only on-skeleton detail card (auto-cycles until user interacts) */}
-              {isMobilePopoverOpen ? (
-                <div
-                  className="anatomy-mobile-popover"
-                  onTouchStart={handleCardTouchStart}
-                  onTouchEnd={handleCardTouchEnd}
-                  role="region"
-                  aria-live="polite"
-                  aria-label={`Selected application: ${activeApp.title}`}
-                >
-                  {isAppAutoPlaying && isAppsInView && (
-                    <span
-                      key={activeApp.id}
-                      className="anatomy-popover-progress"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div className="anatomy-popover-head">
-                    <div className="anatomy-popover-meta">
-                      <span className="anatomy-card-num">{activeApp.number}</span>
-                      <h3>{activeApp.title}</h3>
-                    </div>
-                    <div className="anatomy-popover-right">
-                      <span className={`anatomy-card-status ${activeApp.status.toLowerCase()}`}>
-                        {activeApp.status}
-                      </span>
-                      <button
-                        type="button"
-                        className="anatomy-popover-close"
-                        onClick={handleCloseMobilePopover}
-                        aria-label="Hide application card"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
+              {/* Mobile-only rotating readout built seamlessly into the bottom of the 2D figure frame */}
+              <div
+                className="anatomy-mobile-readout"
+                onTouchStart={handleCardTouchStart}
+                onTouchEnd={handleCardTouchEnd}
+                role="region"
+                aria-live="polite"
+                aria-label={`Selected application: ${activeApp.title}`}
+              >
+                {isAppAutoPlaying && isAppsInView && (
+                  <span
+                    key={activeApp.id}
+                    className="anatomy-readout-progress"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="anatomy-readout-head">
+                  <div className="anatomy-readout-meta">
+                    <span className="anatomy-card-num">{activeApp.number}</span>
+                    <h3>{activeApp.title}</h3>
                   </div>
-                  <p>{activeApp.description}</p>
-                  <div className="anatomy-popover-art">
+                  <span className={`anatomy-card-status ${activeApp.status.toLowerCase()}`}>
+                    {activeApp.status}
+                  </span>
+                </div>
+                <div className="anatomy-readout-body">
+                  <div className="anatomy-readout-art">
                     <img src={activeApp.deviceImage} alt={activeApp.deviceAlt} />
                   </div>
+                  <p>{activeApp.description}</p>
                 </div>
-              ) : (
-                <p className="anatomy-mobile-hint">Tap any label on the figure to inspect</p>
-              )}
+              </div>
             </div>
 
-            {/* Four Clinical Application Cards (Desktop 2-around-1 cards / Mobile open compact list) */}
+            {/* Four Clinical Application Cards (Desktop 2-around-1 cards / Mobile roomy static cards below) */}
             {CLINICAL_APPLICATIONS.map((app) => {
               const isActive = activeAppId === app.id;
               return (
