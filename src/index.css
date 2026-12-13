@@ -870,8 +870,90 @@ h3 {
    TECHNOLOGY PAGE — ANIMATED 5-STEP SINUS PROCEDURE & FULL-BODY APPLICATIONS
    ========================================================================= */
 .tech-section-head {
-  max-width: 780px;
-  margin-bottom: 36px;
+  max-width: 760px;
+  margin-bottom: 44px;
+}
+
+.procedure-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(360px, 500px);
+  gap: 56px;
+  align-items: start;
+}
+
+.procedure-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.procedure-step {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 16px;
+  align-items: start;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.procedure-step:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.procedure-step.active {
+  background: #ffffff;
+  border-color: var(--line-hairline);
+  box-shadow: 0 12px 32px -18px rgba(20, 31, 53, 0.14);
+}
+
+.procedure-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(20, 31, 53, 0.07);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.procedure-step.active .procedure-step-num {
+  background: var(--soft-coral);
+  color: #ffffff;
+}
+
+.procedure-step.active .procedure-step-num.is-rigid {
+  background: var(--rigid-cobalt);
+  color: #ffffff;
+}
+
+.procedure-step-body h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 6px;
+  color: var(--ink-primary);
+}
+
+.procedure-step-body p {
+  font-size: 14.3px;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+}
+
+.procedure-sticky-stage {
+  position: sticky;
+  top: 96px;
 }
 
 .sinus-unified-stage {
@@ -880,7 +962,7 @@ h3 {
   background: #ffffff;
   border: 1px solid var(--line-hairline);
   border-radius: var(--radius-lg);
-  box-shadow: 0 22px 54px -28px rgba(20, 31, 53, 0.13);
+  box-shadow: 0 22px 54px -26px rgba(20, 31, 53, 0.14);
   overflow: hidden;
 }
 
@@ -911,6 +993,8 @@ h3 {
   position: absolute;
   inset: 0;
   transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 .sinus-story-seg.is-soft .sinus-story-fill {
@@ -921,25 +1005,14 @@ h3 {
   background: var(--rigid-cobalt);
 }
 
-.sinus-story-fill.is-running {
-  animation: anatomyAutoProgress 4.2s linear forwards;
-}
-
-.sinus-story-fill.is-static {
-  transform: scaleX(1);
-}
-
 .sinus-unified-body {
-  display: grid;
-  grid-template-columns: minmax(420px, 490px) 1fr;
-  align-items: stretch;
+  display: block;
 }
 
 .sinus-canvas-pane {
   position: relative;
-  aspect-ratio: 560 / 526;
+  aspect-ratio: 560 / 536;
   overflow: hidden;
-  border-right: 1px solid var(--line-hairline);
 }
 
 .sinus-stage-bg {
@@ -1012,13 +1085,37 @@ h3 {
   border-color: var(--ink-primary);
 }
 
+.sinus-desktop-cue {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 7px 9px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(20, 31, 53, 0.1);
+  box-shadow: 0 8px 22px -10px rgba(20, 31, 53, 0.16);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
+.sinus-cue-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  line-height: 1.25;
+  max-width: 155px;
+}
+
 .sinus-deck-pane {
-  display: flex;
+  display: none;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 36px 40px 30px;
+  padding: 20px 22px 22px;
   background: #ffffff;
-  gap: 28px;
+  gap: 18px;
 }
 
 .sinus-timeline {
@@ -1122,13 +1219,13 @@ h3 {
 .sinus-step-readout {
   display: flex;
   align-items: flex-start;
-  gap: 18px;
+  gap: 16px;
   min-height: 148px;
 }
 
 .sinus-step-icon-box {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 14px;
   background: var(--bg-alabaster);
   border: 1px solid var(--line-hairline);
@@ -1151,44 +1248,17 @@ h3 {
 }
 
 .sinus-step-copy h3 {
-  font-size: 1.32rem;
+  font-size: 1.15rem;
   font-weight: 600;
   line-height: 1.28;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   color: var(--ink-primary);
 }
 
 .sinus-step-copy p {
-  font-size: 15.2px;
-  line-height: 1.66;
+  font-size: 14.5px;
+  line-height: 1.6;
   color: var(--ink-secondary);
-}
-
-.sinus-deck-nav {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-hairline);
-}
-
-.sinus-nav-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
-  border: 1px solid var(--line-medium);
-  background: #ffffff;
-  color: var(--ink-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.sinus-nav-btn:hover {
-  border-color: var(--ink-primary);
-  background: var(--bg-alabaster);
 }
 
 /* Interactive Full-Body Applications Showcase */
@@ -2457,38 +2527,39 @@ h3 {
     order: 0;
   }
 
-  .sticky-col {
+  .sticky-col,
+  .procedure-sticky-stage {
     position: static;
   }
 
-  .hero-visual-col {
-    max-width: 520px;
+  .hero-visual-col,
+  .procedure-sticky-stage {
+    max-width: 540px;
     width: 100%;
     margin: 0 auto;
   }
 
-  /* Unified 5-step procedure console stacks animation over named timeline + readout */
-  .sinus-unified-stage {
-    max-width: 540px;
-    margin: 0 auto;
+  /* On tablet & mobile <= 960px, collapse 2-column split into unified single-viewport stage */
+  .procedure-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 
-  .sinus-unified-body {
-    grid-template-columns: 1fr;
+  .procedure-steps {
+    display: none;
+  }
+
+  .sinus-desktop-cue {
+    display: none;
   }
 
   .sinus-canvas-pane {
-    border-right: none;
+    aspect-ratio: 560 / 526;
     border-bottom: 1px solid var(--line-hairline);
   }
 
   .sinus-deck-pane {
-    padding: 20px 22px 22px;
-    gap: 18px;
-  }
-
-  .sinus-deck-nav {
-    display: none;
+    display: flex;
   }
 
   /* Applications: centered anatomy diagram on top, cards in natural 1-2-3-4 order below */
@@ -2665,7 +2736,7 @@ h3 {
     justify-content: center;
   }
 
-  /* Borderless Enlarged Mobile 2D Skeleton + Docked Rotating Readout, with Static Cards Below */
+  /* Self-Contained Bordered Mobile 2D Skeleton + Rotating Readout Frame, with Static Cards Below */
   .anatomy-apps-grid {
     gap: 14px;
   }
@@ -2675,18 +2746,18 @@ h3 {
     flex-direction: column;
     align-items: stretch;
     width: 100%;
-    margin: 0 0 28px;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    overflow: visible;
+    margin: 0 0 24px;
+    background: #ffffff;
+    border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 14px 36px -24px rgba(20, 31, 53, 0.14);
+    overflow: hidden;
   }
 
   .anatomy-figure-area {
-    width: calc(100% + 28px);
-    margin: 0 -14px;
-    padding: 4px 0 8px;
+    width: 100%;
+    margin: 0;
+    padding: 16px 0 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2694,13 +2765,13 @@ h3 {
   }
 
   .anatomy-figure-wrap {
-    width: clamp(188px, 55cqi, 240px);
+    width: clamp(174px, 52cqi, 212px);
     max-width: none;
   }
 
   .anatomy-pin-ring {
-    width: 24px;
-    height: 24px;
+    width: 23px;
+    height: 23px;
     box-shadow: 0 0 0 4px rgba(15, 163, 153, 0.16);
   }
 
@@ -2711,8 +2782,8 @@ h3 {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: min(112px, calc(27cqi - 20px));
-    padding: 4px 5px;
+    width: min(110px, calc(28cqi - 23px));
+    padding: 3px 5px;
     border-radius: 8px;
     border: 1px solid transparent;
     color: var(--ink-secondary);
@@ -2754,21 +2825,21 @@ h3 {
     font-weight: 600;
   }
 
-  /* Rotating readout card docked cleanly beneath the uncropped skeleton's feet */
+  /* Rotating readout built seamlessly into the bottom of the bordered 2D skeleton frame */
   .anatomy-mobile-readout {
     display: block;
     position: relative;
-    background: #ffffff;
-    border: 1px solid rgba(15, 163, 153, 0.34);
-    border-radius: var(--radius-md);
-    box-shadow: 0 12px 30px -18px rgba(20, 31, 53, 0.16);
+    background: #f8f9fb;
+    border: none;
+    border-top: 1px solid var(--line-hairline);
+    border-radius: 0;
+    box-shadow: none;
     padding: 16px 16px 18px;
-    overflow: hidden;
   }
 
   .anatomy-readout-progress {
     position: absolute;
-    top: 0;
+    top: -1px;
     left: 0;
     right: 0;
     height: 2px;
@@ -2919,11 +2990,6 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .anatomy-readout-progress {
     display: none;
-  }
-
-  .sinus-story-fill.is-running {
-    animation: none;
-    transform: scaleX(1);
   }
 }
 

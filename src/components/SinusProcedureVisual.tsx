@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import type { TechStep } from '../data/siteContent';
 
 interface SinusProcedureVisualProps {
@@ -11,6 +11,7 @@ interface SinusProcedureVisualProps {
   isInView: boolean;
   onSelectStep: (idx: number) => void;
   onStepDelta: (delta: number) => void;
+  onAutoAdvance: () => void;
   onToggleAutoPlay: () => void;
 }
 
@@ -152,7 +153,15 @@ function buildScopePath(
   };
 }
 
+const AUTO_STEP_SEC = 4.2;
 const STEP_SHORT_LABELS = ['Navigate', 'Lock', 'Treat', 'Release', 'Retract'];
+const STEP_MICRO_LABELS = [
+  'Tendon-driven soft tip',
+  'Button press → rigid lock',
+  'Forceps via working channel',
+  'Lever release → soft (< 1s)',
+  'Minimally invasive retraction',
+];
 
 export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
   steps,
@@ -161,6 +170,7 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
   isInView,
   onSelectStep,
   onStepDelta,
+  onAutoAdvance,
   onToggleAutoPlay,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -168,6 +178,15 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
   const stepRef = useRef(stepIndex);
   const prevStepRef = useRef(stepIndex);
   const stepEnteredAtRef = useRef(0);
+  const isAutoPlayingRef = useRef(isAutoPlaying);
+  const isInViewRef = useRef(isInView);
+  const onAutoAdvanceRef = useRef(onAutoAdvance);
+  const storyProgressRef = useRef(0);
+  const storyFillRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  isAutoPlayingRef.current = isAutoPlaying;
+  isInViewRef.current = isInView;
+  onAutoAdvanceRef.current = onAutoAdvance;
 
   // Direct 60fps DOM refs — zero React state churn inside rAF
   const rigidBackdropRef = useRef<HTMLDivElement | null>(null);
@@ -205,6 +224,12 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
     prevStepRef.current = stepRef.current;
     stepRef.current = stepIndex;
     stepEnteredAtRef.current = performance.now() * 0.001;
+    // Always reset current-step progress to 0 whenever moving to another step
+    storyProgressRef.current = 0;
+    for (let i = 0; i < storyFillRefs.current.length; i++) {
+      const fill = storyFillRefs.current[i];
+      if (fill) fill.style.transform = 'scaleX(0)';
+    }
     // Trigger visual glide-in on Step 1 when arriving from Step 5 or fresh click
     if (stepIndex === 0 && prevStepRef.current === 4) {
       animStateRef.current.insertT = 0.28;
@@ -430,8 +455,26 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
         stateLabelRef.current.textContent = rigidNow ? 'Rigid state' : 'Soft state';
       }
 
+      // Single 60fps story clock: freezes exactly where paused, resumes from that spot, resets to 0 on step change
+      if (isAutoPlayingRef.current && isInViewRef.current && !reducedMotion) {
+        storyProgressRef.current += dt / AUTO_STEP_SEC;
+        if (storyProgressRef.current >= 1) {
+          storyProgressRef.current = 0;
+          onAutoAdvanceRef.current();
+        }
+      }
+      const activeFill = storyFillRefs.current[step];
+      if (activeFill) {
+        const displayProgress = reducedMotion ? 1 : clamp01(storyProgressRef.current);
+        activeFill.style.transform = `scaleX(${displayProgress.toFixed(4)})`;
+      }
+
       rafId = requestAnimationFrame(tick);
     };
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const start = () => {
       if (!rafId && visible && docVisible) {
@@ -487,7 +530,7 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Top 5-segment Soft/Rigid story progress bar */}
+      {/* Top 5-segment Soft/Rigid story progress bar (true pause/resume via rAF clock) */}
       <div className="sinus-story-bar" aria-hidden="true">
         {steps.map((s, idx) => {
           const isDone = idx < stepIndex;
@@ -498,12 +541,12 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
               key={s.step}
               className={`sinus-story-seg ${tone} ${isDone ? 'is-done' : ''} ${isActive ? 'is-active' : ''}`}
             >
-              {isActive && (
-                <span
-                  key={`${stepIndex}-${isAutoPlaying && isInView ? 'run' : 'hold'}`}
-                  className={`sinus-story-fill ${isAutoPlaying && isInView ? 'is-running' : 'is-static'}`}
-                />
-              )}
+              <span
+                ref={(el) => {
+                  storyFillRefs.current[idx] = el;
+                }}
+                className="sinus-story-fill"
+              />
             </div>
           );
         })}
@@ -825,9 +868,49 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
           <circle ref={tipCapRef} cx="0" cy="0" r="5.6" fill="#E2E8F0" stroke="#64748B" strokeWidth="1.2" />
         </g>
           </svg>
+
+          {/* Desktop-only quiet bottom-left micro-schematic cue */}
+          <div className="sinus-desktop-cue">
+            <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              {stepIndex === 0 && (
+                <>
+                  <path d="M 10 29 C 10 18, 14 12, 24 10" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
+                  <path d="M 20 6 L 26 9.5 L 21.5 15" stroke="#141F35" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </>
+              )}
+              {stepIndex === 1 && (
+                <>
+                  <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
+                  <path d="M 20 14 L 26 17 L 20 20" fill="#2850A7" />
+                  <circle cx="26" cy="17" r="4" stroke="#2850A7" strokeWidth="1.4" opacity="0.55" />
+                </>
+              )}
+              {stepIndex === 2 && (
+                <>
+                  <path d="M 8 24 L 20 15" stroke="#141F35" strokeWidth="2.8" strokeLinecap="round" />
+                  <path d="M 20 15 L 28 10 M 20 15 L 28 18" stroke="#0EA399" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="29" cy="14" r="2.2" fill="#1FD1C3" />
+                </>
+              )}
+              {stepIndex === 3 && (
+                <>
+                  <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
+                  <path d="M 20 15 L 27 11" stroke="#DC4C3E" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M 24 8 L 28.5 10.5 L 26.5 15" stroke="#DC4C3E" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </>
+              )}
+              {stepIndex === 4 && (
+                <>
+                  <path d="M 18 7 L 18 26" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
+                  <path d="M 12 22 L 18 28.5 L 24 22" stroke="#141F35" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </>
+              )}
+            </svg>
+            <span className="sinus-cue-text">{STEP_MICRO_LABELS[stepIndex]}</span>
+          </div>
         </div>
 
-        {/* Right (Desktop) / Bottom (Mobile): Named 5-Step Timeline + Full Active Readout */}
+        {/* Mobile & Tablet Unified Bottom Deck: Named 5-Step Timeline + Full Active Readout */}
         <div className="sinus-deck-pane">
           <div className="sinus-timeline" role="tablist" aria-label="ENTscope procedure steps">
             {steps.map((s, idx) => {
@@ -859,14 +942,12 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
             <div className={`sinus-step-icon-box ${activeStep.state === 'rigid' ? 'is-rigid' : 'is-soft'}`}>
               <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                 {stepIndex === 0 && (
-                  /* Step 1: Bendable distal tip curve */
                   <>
                     <path d="M 10 29 C 10 18, 14 12, 24 10" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
                     <path d="M 20 6 L 26 9.5 L 21.5 15" stroke="#141F35" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                   </>
                 )}
                 {stepIndex === 1 && (
-                  /* Step 2: Handle trigger pressed to lock rigid */
                   <>
                     <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
                     <path d="M 20 14 L 26 17 L 20 20" fill="#2850A7" />
@@ -874,7 +955,6 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
                   </>
                 )}
                 {stepIndex === 2 && (
-                  /* Step 3: Micro-forceps active through working channel */
                   <>
                     <path d="M 8 24 L 20 15" stroke="#141F35" strokeWidth="2.8" strokeLinecap="round" />
                     <path d="M 20 15 L 28 10 M 20 15 L 28 18" stroke="#0EA399" strokeWidth="2" strokeLinecap="round" />
@@ -882,7 +962,6 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
                   </>
                 )}
                 {stepIndex === 3 && (
-                  /* Step 4: Release lever reverting to soft state */
                   <>
                     <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
                     <path d="M 20 15 L 27 11" stroke="#DC4C3E" strokeWidth="2.2" strokeLinecap="round" />
@@ -890,7 +969,6 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
                   </>
                 )}
                 {stepIndex === 4 && (
-                  /* Step 5: Smooth minimally invasive retraction */
                   <>
                     <path d="M 18 7 L 18 26" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
                     <path d="M 12 22 L 18 28.5 L 24 22" stroke="#141F35" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -903,25 +981,6 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
               <h3>{activeStep.title}</h3>
               <p>{activeStep.description}</p>
             </div>
-          </div>
-
-          <div className="sinus-deck-nav">
-            <button
-              type="button"
-              className="sinus-nav-btn"
-              onClick={() => onStepDelta(-1)}
-              aria-label="Previous procedure step"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              className="sinus-nav-btn"
-              onClick={() => onStepDelta(1)}
-              aria-label="Next procedure step"
-            >
-              <ChevronRight size={16} />
-            </button>
           </div>
         </div>
       </div>

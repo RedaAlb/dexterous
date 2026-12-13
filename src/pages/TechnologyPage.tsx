@@ -10,7 +10,6 @@ import {
   TECHNOLOGY_COPY,
 } from '../data/siteContent';
 
-const AUTO_STEP_MS = 4200;
 const AUTO_APP_MS = 4500;
 
 export const TechnologyPage: React.FC = () => {
@@ -37,16 +36,6 @@ export const TechnologyPage: React.FC = () => {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (!isAutoPlaying || !isProcedureInView) return;
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (prefersReduced.matches) return;
-    const timer = window.setInterval(() => {
-      setActiveStepIdx((prev) => (prev + 1) % TECH_WORKFLOW_STEPS.length);
-    }, AUTO_STEP_MS);
-    return () => window.clearInterval(timer);
-  }, [isAutoPlaying, isProcedureInView]);
 
   useEffect(() => {
     const node = appsSectionRef.current;
@@ -90,6 +79,10 @@ export const TechnologyPage: React.FC = () => {
       (prev) => (prev + delta + TECH_WORKFLOW_STEPS.length) % TECH_WORKFLOW_STEPS.length,
     );
     setIsAutoPlaying(false);
+  };
+
+  const handleAutoAdvance = () => {
+    setActiveStepIdx((prev) => (prev + 1) % TECH_WORKFLOW_STEPS.length);
   };
 
   const activeAppIdx = CLINICAL_APPLICATIONS.findIndex((a) => a.id === activeAppId);
@@ -148,22 +141,50 @@ export const TechnologyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Unified Interactive 5-Step ENTscope Coronal Sinus Stage */}
+      {/* 2. Animated 5-Step ENTscope Procedure (Desktop 2-Column / Mobile Unified Single-Viewport Stage) */}
       <section className="band band-alabaster" ref={procedureSectionRef}>
         <div className="container">
           <div className="tech-section-head">
             <h2>{TECHNOLOGY_COPY.stepsHeading}</h2>
           </div>
 
-          <SinusProcedureVisual
-            steps={TECH_WORKFLOW_STEPS}
-            stepIndex={activeStepIdx}
-            isAutoPlaying={isAutoPlaying}
-            isInView={isProcedureInView}
-            onSelectStep={handleSelectStep}
-            onStepDelta={handleStepDelta}
-            onToggleAutoPlay={() => setIsAutoPlaying((p) => !p)}
-          />
+          <div className="procedure-grid">
+            {/* Desktop 2-column left steps list (hidden <= 960px where timeline lives inside the stage) */}
+            <div className="procedure-steps">
+              {TECH_WORKFLOW_STEPS.map((s, idx) => {
+                const isActive = activeStepIdx === idx;
+                return (
+                  <button
+                    key={s.step}
+                    type="button"
+                    className={`procedure-step ${isActive ? 'active' : ''}`}
+                    onClick={() => handleSelectStep(idx)}
+                  >
+                    <span className={`procedure-step-num ${s.state === 'rigid' ? 'is-rigid' : ''}`}>
+                      {s.step}
+                    </span>
+                    <div className="procedure-step-body">
+                      <h3>{s.title}</h3>
+                      <p>{s.description}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="procedure-sticky-stage">
+              <SinusProcedureVisual
+                steps={TECH_WORKFLOW_STEPS}
+                stepIndex={activeStepIdx}
+                isAutoPlaying={isAutoPlaying}
+                isInView={isProcedureInView}
+                onSelectStep={handleSelectStep}
+                onStepDelta={handleStepDelta}
+                onAutoAdvance={handleAutoAdvance}
+                onToggleAutoPlay={() => setIsAutoPlaying((p) => !p)}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
