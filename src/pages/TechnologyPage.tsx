@@ -10,25 +10,43 @@ import {
   TECHNOLOGY_COPY,
 } from '../data/siteContent';
 
-const AUTO_STEP_MS = 3500;
+const AUTO_STEP_MS = 4200;
 const AUTO_APP_MS = 4500;
 
 export const TechnologyPage: React.FC = () => {
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isProcedureInView, setIsProcedureInView] = useState(false);
   const [activeAppId, setActiveAppId] = useState<ApplicationItem['id']>('ent');
   const [isAppAutoPlaying, setIsAppAutoPlaying] = useState(true);
   const [isAppsInView, setIsAppsInView] = useState(false);
+  const procedureSectionRef = useRef<HTMLElement | null>(null);
   const appsSectionRef = useRef<HTMLElement | null>(null);
   const swipeStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isAutoPlaying) return;
+    const node = procedureSectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setIsProcedureInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsProcedureInView(entry.isIntersecting),
+      { threshold: 0.2 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isAutoPlaying || !isProcedureInView) return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (prefersReduced.matches) return;
     const timer = window.setInterval(() => {
       setActiveStepIdx((prev) => (prev + 1) % TECH_WORKFLOW_STEPS.length);
     }, AUTO_STEP_MS);
     return () => window.clearInterval(timer);
-  }, [isAutoPlaying]);
+  }, [isAutoPlaying, isProcedureInView]);
 
   useEffect(() => {
     const node = appsSectionRef.current;
@@ -64,6 +82,13 @@ export const TechnologyPage: React.FC = () => {
 
   const handleSelectStep = (idx: number) => {
     setActiveStepIdx(idx);
+    setIsAutoPlaying(false);
+  };
+
+  const handleStepDelta = (delta: number) => {
+    setActiveStepIdx(
+      (prev) => (prev + delta + TECH_WORKFLOW_STEPS.length) % TECH_WORKFLOW_STEPS.length,
+    );
     setIsAutoPlaying(false);
   };
 
@@ -123,60 +148,22 @@ export const TechnologyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Animated Coronal Sinus 5-Step ENTscope Procedure (Light Clinical Surface) */}
-      <section className="band band-alabaster">
+      {/* 2. Unified Interactive 5-Step ENTscope Coronal Sinus Stage */}
+      <section className="band band-alabaster" ref={procedureSectionRef}>
         <div className="container">
           <div className="tech-section-head">
             <h2>{TECHNOLOGY_COPY.stepsHeading}</h2>
           </div>
 
-          {/* Mobile step selector right above animated anatomy */}
-          <div className="sinus-mobile-tabs" role="tablist" aria-label="Procedure steps">
-            {TECH_WORKFLOW_STEPS.map((s, idx) => (
-              <button
-                key={s.step}
-                type="button"
-                role="tab"
-                aria-selected={activeStepIdx === idx}
-                className={`sinus-mobile-tab ${activeStepIdx === idx ? 'active' : ''}`}
-                onClick={() => handleSelectStep(idx)}
-              >
-                {s.step}
-              </button>
-            ))}
-          </div>
-
-          <div className="procedure-grid">
-            <div className="procedure-steps">
-              {TECH_WORKFLOW_STEPS.map((s, idx) => {
-                const isActive = activeStepIdx === idx;
-                return (
-                  <button
-                    key={s.step}
-                    type="button"
-                    className={`procedure-step ${isActive ? 'active' : ''}`}
-                    onClick={() => handleSelectStep(idx)}
-                  >
-                    <span className={`procedure-step-num ${s.state === 'rigid' ? 'is-rigid' : ''}`}>
-                      {s.step}
-                    </span>
-                    <div className="procedure-step-body">
-                      <h3>{s.title}</h3>
-                      <p>{s.description}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="procedure-sticky-stage">
-              <SinusProcedureVisual
-                stepIndex={activeStepIdx}
-                isAutoPlaying={isAutoPlaying}
-                onToggleAutoPlay={() => setIsAutoPlaying((p) => !p)}
-              />
-            </div>
-          </div>
+          <SinusProcedureVisual
+            steps={TECH_WORKFLOW_STEPS}
+            stepIndex={activeStepIdx}
+            isAutoPlaying={isAutoPlaying}
+            isInView={isProcedureInView}
+            onSelectStep={handleSelectStep}
+            onStepDelta={handleStepDelta}
+            onToggleAutoPlay={() => setIsAutoPlaying((p) => !p)}
+          />
         </div>
       </section>
 

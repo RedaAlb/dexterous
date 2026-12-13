@@ -1,10 +1,16 @@
 import React, { useEffect, useRef } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import type { TechStep } from '../data/siteContent';
 
 interface SinusProcedureVisualProps {
+  /** All 5 clinical workflow steps */
+  steps: TechStep[];
   /** Active workflow step index (0..4 corresponding to Steps 1..5) */
   stepIndex: number;
   isAutoPlaying: boolean;
+  isInView: boolean;
+  onSelectStep: (idx: number) => void;
+  onStepDelta: (delta: number) => void;
   onToggleAutoPlay: () => void;
 }
 
@@ -146,20 +152,19 @@ function buildScopePath(
   };
 }
 
-const STEP_MICRO_LABELS = [
-  'Tendon-driven soft tip',
-  'Button press → rigid lock',
-  'Forceps via working channel',
-  'Lever release → soft (< 1s)',
-  'Minimally invasive retraction',
-];
+const STEP_SHORT_LABELS = ['Navigate', 'Lock', 'Treat', 'Release', 'Retract'];
 
 export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
+  steps,
   stepIndex,
   isAutoPlaying,
+  isInView,
+  onSelectStep,
+  onStepDelta,
   onToggleAutoPlay,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const swipeStartXRef = useRef<number | null>(null);
   const stepRef = useRef(stepIndex);
   const prevStepRef = useRef(stepIndex);
   const stepEnteredAtRef = useRef(0);
@@ -459,32 +464,89 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
     };
   }, []);
 
+  const activeStep = steps[stepIndex] ?? steps[0];
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (swipeStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? swipeStartXRef.current;
+    const dx = endX - swipeStartXRef.current;
+    swipeStartXRef.current = null;
+    if (Math.abs(dx) >= 40) {
+      onStepDelta(dx < 0 ? 1 : -1);
+    }
+  };
+
   return (
-    <div ref={containerRef} className="sinus-stage-card">
-      {/* Soft <-> Rigid subtle studio wash */}
-      <div className="sinus-stage-bg is-soft" aria-hidden="true" />
-      <div ref={rigidBackdropRef} className="sinus-stage-bg is-rigid" style={{ opacity: 0 }} aria-hidden="true" />
+    <div
+      ref={containerRef}
+      className="sinus-unified-stage"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Top 5-segment Soft/Rigid story progress bar */}
+      <div className="sinus-story-bar" aria-hidden="true">
+        {steps.map((s, idx) => {
+          const isDone = idx < stepIndex;
+          const isActive = idx === stepIndex;
+          const tone = s.state === 'rigid' ? 'is-rigid' : 'is-soft';
+          return (
+            <div
+              key={s.step}
+              className={`sinus-story-seg ${tone} ${isDone ? 'is-done' : ''} ${isActive ? 'is-active' : ''}`}
+            >
+              {isActive && (
+                <span
+                  key={`${stepIndex}-${isAutoPlaying && isInView ? 'run' : 'hold'}`}
+                  className={`sinus-story-fill ${isAutoPlaying && isInView ? 'is-running' : 'is-static'}`}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
 
-      {/* Top-right quiet Play/Pause control */}
-      <button
-        type="button"
-        className="sinus-play-btn"
-        onClick={onToggleAutoPlay}
-        aria-label={isAutoPlaying ? 'Pause procedure animation' : 'Play procedure animation'}
-      >
-        {isAutoPlaying ? <Pause size={13} /> : <Play size={13} />}
-        <span>{isAutoPlaying ? 'Pause' : 'Play'}</span>
-      </button>
+      <div className="sinus-unified-body">
+        {/* Left (Desktop) / Top (Mobile): Unobstructed 60fps Coronal Sinus Animation */}
+        <div className="sinus-canvas-pane">
+          <div className="sinus-stage-bg is-soft" aria-hidden="true" />
+          <div
+            ref={rigidBackdropRef}
+            className="sinus-stage-bg is-rigid"
+            style={{ opacity: 0 }}
+            aria-hidden="true"
+          />
 
-      {/* High-Precision Vector Coronal Sinus Cross-Section & Animated ENTscope */}
-      <svg
-        viewBox="0 0 560 560"
-        className="sinus-svg"
-        role="img"
-        aria-label={`Variable stiffness ENTscope step ${stepIndex + 1}: ${STEP_MICRO_LABELS[stepIndex]}`}
-      >
-        <defs>
-          {/* Cranial soft tissue subtle medical shading */}
+          {/* Top-left live Soft / Rigid badge + Top-right quiet Play/Pause control */}
+          <div className="sinus-canvas-hud">
+            <div ref={stateBadgeRef} className="state-badge soft">
+              <span className="state-badge-dot" />
+              <span ref={stateLabelRef}>Soft state</span>
+            </div>
+
+            <button
+              type="button"
+              className="sinus-play-btn"
+              onClick={onToggleAutoPlay}
+              aria-label={isAutoPlaying ? 'Pause procedure animation' : 'Play procedure animation'}
+            >
+              {isAutoPlaying ? <Pause size={13} /> : <Play size={13} />}
+              <span>{isAutoPlaying ? 'Pause' : 'Play'}</span>
+            </button>
+          </div>
+
+          {/* High-Precision Vector Coronal Sinus Cross-Section & Animated ENTscope */}
+          <svg
+            viewBox="0 16 560 526"
+            className="sinus-svg"
+            role="img"
+            aria-label={`Variable stiffness ENTscope step ${activeStep.step}: ${activeStep.title}`}
+          >
+            <defs>
+              {/* Cranial soft tissue subtle medical shading */}
           <linearGradient id="skullTissue" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#ECEFF4" />
             <stop offset="100%" stopColor="#E1E7F0" />
@@ -762,57 +824,105 @@ export const SinusProcedureVisual: React.FC<SinusProcedureVisualProps> = ({
           {/* Stainless distal camera / working-channel ring */}
           <circle ref={tipCapRef} cx="0" cy="0" r="5.6" fill="#E2E8F0" stroke="#64748B" strokeWidth="1.2" />
         </g>
-      </svg>
-
-      {/* Bottom HUD inside the Sinus Stage: Crisp Action Micro-Schematic + Live State Badge */}
-      <div className="sinus-stage-footer">
-        <div className="sinus-cue-card">
-          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-            {stepIndex === 0 && (
-              /* Step 1: Bendable distal tip curve */
-              <>
-                <path d="M 10 29 C 10 18, 14 12, 24 10" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
-                <path d="M 20 6 L 26 9.5 L 21.5 15" stroke="#141F35" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </>
-            )}
-            {stepIndex === 1 && (
-              /* Step 2: Handle trigger pressed to lock rigid */
-              <>
-                <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
-                <path d="M 20 14 L 26 17 L 20 20" fill="#2850A7" />
-                <circle cx="26" cy="17" r="4" stroke="#2850A7" strokeWidth="1.4" opacity="0.55" />
-              </>
-            )}
-            {stepIndex === 2 && (
-              /* Step 3: Micro-forceps active through working channel */
-              <>
-                <path d="M 8 24 L 20 15" stroke="#141F35" strokeWidth="2.8" strokeLinecap="round" />
-                <path d="M 20 15 L 28 10 M 20 15 L 28 18" stroke="#0EA399" strokeWidth="2" strokeLinecap="round" />
-                <circle cx="29" cy="14" r="2.2" fill="#1FD1C3" />
-              </>
-            )}
-            {stepIndex === 3 && (
-              /* Step 4: Release lever reverting to soft state */
-              <>
-                <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
-                <path d="M 20 15 L 27 11" stroke="#DC4C3E" strokeWidth="2.2" strokeLinecap="round" />
-                <path d="M 24 8 L 28.5 10.5 L 26.5 15" stroke="#DC4C3E" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </>
-            )}
-            {stepIndex === 4 && (
-              /* Step 5: Smooth minimally invasive retraction */
-              <>
-                <path d="M 18 7 L 18 26" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
-                <path d="M 12 22 L 18 28.5 L 24 22" stroke="#141F35" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </>
-            )}
           </svg>
-          <span className="sinus-cue-text">{STEP_MICRO_LABELS[stepIndex]}</span>
         </div>
 
-        <div ref={stateBadgeRef} className="state-badge soft">
-          <span className="state-badge-dot" />
-          <span ref={stateLabelRef}>Soft state</span>
+        {/* Right (Desktop) / Bottom (Mobile): Named 5-Step Timeline + Full Active Readout */}
+        <div className="sinus-deck-pane">
+          <div className="sinus-timeline" role="tablist" aria-label="ENTscope procedure steps">
+            {steps.map((s, idx) => {
+              const isActive = idx === stepIndex;
+              const isDone = idx < stepIndex;
+              const tone = s.state === 'rigid' ? 'is-rigid' : 'is-soft';
+              return (
+                <button
+                  key={s.step}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`sinus-timeline-node ${tone} ${isActive ? 'active' : ''} ${isDone ? 'is-done' : ''}`}
+                  onClick={() => onSelectStep(idx)}
+                >
+                  <span className="sinus-timeline-circle">{s.step}</span>
+                  <span className="sinus-timeline-label">{STEP_SHORT_LABELS[idx]}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className="sinus-step-readout"
+            role="tabpanel"
+            aria-live="polite"
+            aria-label={`Step ${activeStep.step}: ${activeStep.title}`}
+          >
+            <div className={`sinus-step-icon-box ${activeStep.state === 'rigid' ? 'is-rigid' : 'is-soft'}`}>
+              <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                {stepIndex === 0 && (
+                  /* Step 1: Bendable distal tip curve */
+                  <>
+                    <path d="M 10 29 C 10 18, 14 12, 24 10" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
+                    <path d="M 20 6 L 26 9.5 L 21.5 15" stroke="#141F35" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </>
+                )}
+                {stepIndex === 1 && (
+                  /* Step 2: Handle trigger pressed to lock rigid */
+                  <>
+                    <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
+                    <path d="M 20 14 L 26 17 L 20 20" fill="#2850A7" />
+                    <circle cx="26" cy="17" r="4" stroke="#2850A7" strokeWidth="1.4" opacity="0.55" />
+                  </>
+                )}
+                {stepIndex === 2 && (
+                  /* Step 3: Micro-forceps active through working channel */
+                  <>
+                    <path d="M 8 24 L 20 15" stroke="#141F35" strokeWidth="2.8" strokeLinecap="round" />
+                    <path d="M 20 15 L 28 10 M 20 15 L 28 18" stroke="#0EA399" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="29" cy="14" r="2.2" fill="#1FD1C3" />
+                  </>
+                )}
+                {stepIndex === 3 && (
+                  /* Step 4: Release lever reverting to soft state */
+                  <>
+                    <rect x="11" y="7" width="9" height="22" rx="4.5" stroke="#141F35" strokeWidth="1.8" fill="#FFFFFF" />
+                    <path d="M 20 15 L 27 11" stroke="#DC4C3E" strokeWidth="2.2" strokeLinecap="round" />
+                    <path d="M 24 8 L 28.5 10.5 L 26.5 15" stroke="#DC4C3E" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </>
+                )}
+                {stepIndex === 4 && (
+                  /* Step 5: Smooth minimally invasive retraction */
+                  <>
+                    <path d="M 18 7 L 18 26" stroke="#DC4C3E" strokeWidth="2.6" strokeLinecap="round" />
+                    <path d="M 12 22 L 18 28.5 L 24 22" stroke="#141F35" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </>
+                )}
+              </svg>
+            </div>
+
+            <div className="sinus-step-copy">
+              <h3>{activeStep.title}</h3>
+              <p>{activeStep.description}</p>
+            </div>
+          </div>
+
+          <div className="sinus-deck-nav">
+            <button
+              type="button"
+              className="sinus-nav-btn"
+              onClick={() => onStepDelta(-1)}
+              aria-label="Previous procedure step"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="sinus-nav-btn"
+              onClick={() => onStepDelta(1)}
+              aria-label="Next procedure step"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
